@@ -4,7 +4,6 @@
 #include "framework.h"
 #include "robotSim.h"
 #include "robot.h"
-#include <iostream>
 
 #define MAX_LOADSTRING 100
 
@@ -79,11 +78,16 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	ID2D1SolidColorBrush* pBlackBrush = NULL;
 	if (SUCCEEDED(hr))
 	{
-
 		pRT->CreateSolidColorBrush(
 			D2D1::ColorF(D2D1::ColorF::Black),
 			&pBlackBrush
 		);
+	}
+
+	ID2D1StrokeStyle* pStrokeStyle = NULL;
+	if (SUCCEEDED(hr))
+	{
+		//pD2DFactory->CreateStrokeStyle()
 	}
 
 
@@ -92,7 +96,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	MSG msg;
 
 	Robot rob = Robot::Robot(3);
-	rob.setArmLength(1, 100);
+	for (int a = 0; a < rob.getNrOfPivots() - 1; a++) {
+		rob.setArmAngle(a, static_cast<float>(rand() % 360) / 360.0f * 2.0f * static_cast<float>(std::_Pi_val));
+	}
+	rob.setArmCoord(0, (rc.right + rc.left) / 2, (rc.bottom + rc.top) / 2);
 	// Main message loop:
 	while (GetMessage(&msg, nullptr, 0, 0))
 	{
@@ -101,29 +108,36 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
 		// TEST: see if robot is constructed properly.
-		int nrOfPivots = rob.getNrOfPivots();
-		int height = 0;
-		int currentArmLength = 0;
-		for (int p = nrOfPivots; p > 0; p--) {
-			currentArmLength = rob.getArmLength(p-1);
-			pRT->DrawRectangle(
-				D2D1::RectF(
-					(rc.left + rc.right) / 2 + ((p + 1) * 3),
-					rc.bottom - (height + currentArmLength),
-					(rc.left + rc.right) / 2 - ((p + 1) * 3),
-					rc.bottom - height),
-				pBlackBrush);
-			height += currentArmLength;
+		// set arms in random angles.
+		D2D1_POINT_2F point1;
+		D2D1_POINT_2F point2;
+		for (int a = 0; a < rob.getNrOfPivots(); a++) {
+			if (a == 0) {
+				point1 = D2D1::Point2F(rob.getArmCoords(a).x, rob.getArmCoords(a).y);
+				point2 = D2D1::Point2F(rob.getArmCoords(a).x + (cosf(rob.getArmAngle(a)) * rob.getArmLength(a)),
+					rob.getArmCoords(a).y + sinf(rob.getArmAngle(a)) * rob.getArmLength(a));
+				
+				pRT->DrawLine(point1, point2, pBlackBrush, 10.0f);
+				continue;
+			}
+
+			rob.setArmAngle(0, rob.getArmAngle(0) + 0.01f);
+			point1 = point2;
+			point2 = D2D1::Point2F(point1.x + cosf(rob.getArmAngle(a)) * rob.getArmLength(a),
+				point1.y + sinf(rob.getArmAngle(a)) * rob.getArmLength(a));
+			pRT->DrawLine(point1, point2, pBlackBrush, 10.0f - a);
 		}
 
 		hr = pRT->EndDraw();
-
 		if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
 		{
 			TranslateMessage(&msg);
 			DispatchMessage(&msg);
 		}
 	}
+
+
+
 	SafeRelease(pBlackBrush);
 	SafeRelease(pRT);
 

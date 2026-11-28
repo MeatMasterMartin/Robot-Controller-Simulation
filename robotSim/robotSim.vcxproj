@@ -127,11 +127,13 @@
     <ClInclude Include="Resource.h" />
     <ClInclude Include="robot.h" />
     <ClInclude Include="robotSim.h" />
+    <ClInclude Include="Simulation.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="robot.cpp" />
     <ClCompile Include="robotSim.cpp" />
+    <ClCompile Include="Simulation.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="robotSim.rc" />

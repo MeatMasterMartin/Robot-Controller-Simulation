@@ -12,6 +12,8 @@
 #include <memory.h>
 #include <wchar.h>
 #include <math.h>
+#include <random>
+#include <numbers>
 
 #include <d2d1helper.h>
 #include <dwrite.h>
