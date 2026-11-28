@@ -1,4 +1,6 @@
 #pragma once
+#include "robot.h"
+#include "robotSim.h"
 
 // The physical simulation of the robot sim. Robot controller operates within the simulation.
 class Simulation
@@ -9,4 +11,6 @@ private:
 
 public:
 };
+
+int step(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBlackBrush, Robot* rob);
 
