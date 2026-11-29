@@ -12,5 +12,5 @@ private:
 public:
 };
 
-int step(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBlackBrush, Robot* rob);
+HRESULT step(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBlackBrush, Robot* rob, HWND hWnd);
 

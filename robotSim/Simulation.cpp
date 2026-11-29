@@ -3,7 +3,7 @@
 #include "robot.h"
 
 
-int step(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBlackBrush, Robot* rob) {
+HRESULT step(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBlackBrush, Robot* rob, HWND hWnd) {
 	pRT->BeginDraw();
 	pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
@@ -30,7 +30,9 @@ int step(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBlackBrush, Robot* r
 
 	HRESULT hr = pRT->EndDraw();
 	if (SUCCEEDED(hr)) {
+		PostMessageA(hWnd, WM_NULL, 0, 0);
 		return 0;
 	}
+	PostMessageA(hWnd, WM_NULL, 0, 0);
 	return 1;
 }

@@ -97,7 +97,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	while (GetMessage(&msg, nullptr, 0, 0))
 	{
 		
-		int result = step(pRT, pBlackBrush, &rob);
+		hr = step(pRT, pBlackBrush, &rob, g_hwnd);
+
+		if (!SUCCEEDED(hr)) {
+			abort();
+		}
 
 		if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
 		{
