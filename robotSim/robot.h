@@ -2,17 +2,17 @@
 // uncomment to disable assert()
 // #define NDEBUG
 #include <cassert>
-
-#define MAX_PIVOTS 10
+#include "robotSim.h"
 
 class Robot
 {
-private:
-	
+public:
 	struct Coord {
 		float x;
 		float y;
 	};
+private:
+
 
 	struct Arm {
 		int id;
@@ -24,11 +24,15 @@ private:
 
 
 	int numberOfPivots;
-	Arm arms[MAX_PIVOTS - 1] = { 0 };
+	Arm arms[MAX_ARMS] = { 0 };
 
 public:
-	Robot(int pivots);
+	Robot(int pivots, float lengths[MAX_ARMS]);
+	Robot();
 	~Robot();
+	void constructRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
+	void followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
+	void rotateArm(int id, float angle);
 
 	int getNrOfPivots() {
 		return numberOfPivots;

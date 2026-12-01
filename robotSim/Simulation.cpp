@@ -10,7 +10,7 @@ Simulation::Simulation() :
 	m_pObjectGeometry(NULL),
 	m_pRedBrush(NULL),
 	m_pYellowBrush(NULL),
-	m_Robot(Robot::Robot(3))
+	m_Robot(Robot::Robot())
 {
 }
 
@@ -79,9 +79,6 @@ HRESULT Simulation::Initialize()
 					m_Robot.setArmAngle(a, static_cast<float>(rand() % 360) / 360.0f * 2.0f * static_cast<float>(std::_Pi_val));
 				}
 
-				// Place the robot on these coordinates. 
-				m_Robot.setArmCoord(0, 200, 200);
-
 				ZeroMemory(&m_DwmTimingInfo, sizeof(m_DwmTimingInfo));
 				m_DwmTimingInfo.cbSize = sizeof(m_DwmTimingInfo);
 
@@ -113,8 +110,8 @@ HRESULT Simulation::CreateDeviceIndependentResources() {
 		D2D1_FACTORY_TYPE_SINGLE_THREADED,
 		&m_pD2DFactory
 	);
-
-	m_Robot = Robot::Robot(3);
+	float lengths[MAX_ARMS] = { 100, 50 };
+	m_Robot = Robot::Robot(3, lengths);
 
 	return hr;
 }
@@ -147,6 +144,9 @@ HRESULT Simulation::CreateDeviceResources()
 				D2D1::ColorF(D2D1::ColorF::Red),
 				&m_pRedBrush
 			);
+
+			// Place the robot on these coordinates. 
+			m_Robot.setArmCoord(0, rc.right/2, rc.bottom/2);
 		}
 	}
 	return hr;
@@ -169,27 +169,12 @@ HRESULT Simulation::OnRender() {
 
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
-		D2D1_POINT_2F point1;
-		D2D1_POINT_2F point2;
-		for (int a = 0; a < m_Robot.getNrOfPivots(); a++) {
-			if (a == 0) {
-				point1 = D2D1::Point2F(m_Robot.getArmCoords(a).x, m_Robot.getArmCoords(a).y);
-				point2 = D2D1::Point2F(m_Robot.getArmCoords(a).x + (cosf(m_Robot.getArmAngle(a)) * m_Robot.getArmLength(a)),
-					m_Robot.getArmCoords(a).y + sinf(m_Robot.getArmAngle(a)) * m_Robot.getArmLength(a));
-
-				m_pRT->DrawLine(point1, point2, m_pRedBrush, 10.0f);
-				continue;
-			}
-
-			point1 = point2;
-			point2 = D2D1::Point2F(point1.x + cosf(m_Robot.getArmAngle(a)) * m_Robot.getArmLength(a),
-				point1.y + sinf(m_Robot.getArmAngle(a)) * m_Robot.getArmLength(a));
-			m_pRT->DrawLine(point1, point2, m_pRedBrush, 10.0f - a);
-		}
+		m_Robot.constructRobot(m_pRT, m_pRedBrush);
 
 		hr = m_pRT->EndDraw();
 
-		m_Robot.setArmAngle(0, m_Robot.getArmAngle(0) + 0.01f);
+		m_Robot.rotateArm(0, 0.01f);
+		m_Robot.rotateArm(1, -0.02f);
 
 		if (hr == D2DERR_RECREATE_TARGET)
 		{
@@ -214,6 +199,8 @@ void Simulation::OnResize(UINT width, UINT height)
 		// error here -- it will be repeated on the next call to
 		// EndDraw.
 		m_pRT->Resize(size);
+
+		m_Robot.setArmCoord(0, width / 2, height / 2);
 	}
 }
 

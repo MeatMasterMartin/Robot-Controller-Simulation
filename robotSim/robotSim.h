@@ -1,5 +1,8 @@
 #pragma once
 
+#define MAX_PIVOTS 10
+#define MAX_ARMS (MAX_PIVOTS - 1)
+
 #include "resource.h"
 #include "d2d1.h"
 #pragma comment(lib, "d2d1.lib")
