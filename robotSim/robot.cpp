@@ -1,5 +1,6 @@
 #include "robot.h"
 #include "robotSim.h"
+#include "utils.h"
 
 Robot::Robot(int pivots, float lengths[MAX_ARMS])
 {
@@ -54,18 +55,45 @@ void Robot::constructRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBr
 void Robot::rotateArm(int id, float angle)
 {
 	assert(id < numberOfPivots - 1);
+	D2D1::Matrix3x2F rotMatrix;
+	D2D1MakeRotateMatrix(angle, arms[id].start, &rotMatrix);
 	for (int j = id; j < numberOfPivots; j++) {
-		this->arms[j].angle += angle;
+		arms[j].angle += angle;
+		arms[j].start = rotMatrix.TransformPoint(arms[j].start);
+		arms[j].end = rotMatrix.TransformPoint(arms[j].end);
 	}
 }
 
-void Robot::recursiveFollowing()
+void Robot::recursiveFollowing(D2D_POINT_2F cursor)
 {
 	FLOAT error = INFINITY;
-	D2D_POINT_2F base = this->getArmStart(0);
-	while (error > 0.01f) {
-		for (int a = this->numberOfPivots - 1; a > 0; a--) {
+	D2D_POINT_2F base = getArmStart(0);
+	while (error > 0.1f) {
 
+		// sweep from top down to settle into right position.
+		arms[numberOfPivots - 1].end = cursor;
+		updateAngle(numberOfPivots - 1);
+		updateArmReverse(numberOfPivots - 1);
+		for (int a = numberOfPivots - 1; a > 0; a--) {
+			arms[a].end = arms[a + 1].start;
+			updateAngle(a);
+			updateArmReverse(a);
+		}
+
+		// go opposite way to correct overreach.
+		arms[0].start = base;
+		updateAngle(0);
+		updateArm(0);
+		for (int a = 1; a < numberOfPivots - 1; a++) {
+			arms[a].start = arms[a - 1].end;
+			updateAngle(a);
+			updateArm(a);
+		}
+
+		// calculate error in distances between nodes
+		error += utils::calcLength2Points(base, arms[0].start);
+		for (int a = 1; a < numberOfPivots - 1; a++) {
+			error += utils::calcLength2Points(arms[a].start, arms[a - 1].end);
 		}
 	}
 }

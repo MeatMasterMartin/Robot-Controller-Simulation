@@ -13,7 +13,7 @@ Simulation::Simulation() :
 	m_pRedBrush(NULL),
 	m_pYellowBrush(NULL),
 	m_Robot(Robot::Robot()),
-	cursor{0.0f, 0.0f}
+	cursor{ 0.0f, 0.0f }
 {
 }
 
@@ -178,7 +178,6 @@ HRESULT Simulation::OnRender() {
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
 		m_Robot.constructRobot(m_pRT, m_pRedBrush);
-		//m_Robot.followLine(m_pRT, m_pYellowBrush);
 
 		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(this->cursor, 5, 5);
 
@@ -188,6 +187,7 @@ HRESULT Simulation::OnRender() {
 
 		m_Robot.rotateArm(0, 0.01f);
 		m_Robot.rotateArm(1, -0.02f);
+		m_Robot.rotateArm(2, 0.03f);
 
 		if (hr == D2DERR_RECREATE_TARGET)
 		{
@@ -214,6 +214,7 @@ void Simulation::OnResize(UINT width, UINT height)
 		m_pRT->Resize(size);
 
 		m_Robot.setArmStart(0, D2D1::Point2F(width / 2, height / 2));
+		m_Robot.updateArm(0);
 	}
 }
 
@@ -297,6 +298,11 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				FLOAT x = GET_X_LPARAM(lParam);
 				FLOAT y = GET_Y_LPARAM(lParam);
 				pSimulation->cursor = { x,y };
+				float reach = pSimulation->m_Robot.getReach();
+				D2D_POINT_2F base = pSimulation->m_Robot.getArmStart(0);
+				if (reach < hypotf(base.x - x, base.y - y)) {
+					//pSimulation->m_Robot.recursiveFollowing(pSimulation->cursor);
+				}
 			}
 			result = 0;
 			wasHandled = true;

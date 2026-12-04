@@ -6,11 +6,6 @@
 
 class Robot
 {
-public:
-	struct Coord {
-		float x;
-		float y;
-	};
 private:
 
 	struct Arm {
@@ -32,7 +27,7 @@ public:
 	void constructRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
 	void followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
 	void rotateArm(int id, float angle);
-	void recursiveFollowing();
+	void recursiveFollowing(D2D_POINT_2F cursor);
 
 	int getNrOfPivots() {
 		return numberOfPivots;
@@ -82,12 +77,29 @@ public:
 	}
 
 	void updateArm(int id) {
-		float length = this->getArmLength(id);
-		float angle = this->getArmAngle(id);
-		D2D_POINT_2F start = this->getArmStart(id);
+		float length = getArmLength(id);
+		float angle = getArmAngle(id);
+		D2D_POINT_2F start = getArmStart(id);
 
-		this->arms[id].end.x = start.x + cosf(angle) * length;
-		this->arms[id].end.y = start.y + sinf(angle) * length;
+		arms[id].end.x = start.x + cosf(angle) * length;
+		arms[id].end.y = start.y + sinf(angle) * length;
+	}
+
+	void updateArmReverse(int id) {
+		float length = getArmLength(id);
+		float angle = getArmAngle(id);
+		D2D_POINT_2F end = getArmEnd(id);
+
+		arms[id].start.x = end.x - cosf(angle) * length;
+		arms[id].start.y = end.y - sinf(angle) * length;
+	}
+
+	float getReach() {
+		float reach = 0;
+		for (int a = 0; a < numberOfPivots - 1; a++) {
+			reach += this->arms[a].length;
+		}
+		return reach;
 	}
 };
 
