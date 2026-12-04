@@ -113,8 +113,8 @@ HRESULT Simulation::CreateDeviceIndependentResources() {
 		D2D1_FACTORY_TYPE_SINGLE_THREADED,
 		&m_pD2DFactory
 	);
-	float lengths[MAX_ARMS] = { 100, 50 };
-	m_Robot = Robot::Robot(3, lengths);
+	float lengths[MAX_ARMS] = { 100, 75, 50 };
+	m_Robot = Robot::Robot(4, lengths);
 
 	return hr;
 }
@@ -153,8 +153,8 @@ HRESULT Simulation::CreateDeviceResources()
 				&m_pYellowBrush
 			);
 
-			// Place the robot on these coordinates. 
-			m_Robot.setArmCoord(0, rc.right/2, rc.bottom/2);
+			// Place the robot on these coordinates.
+			m_Robot.setArmStart(0, D2D1::Point2F(rc.right / 2, rc.bottom / 2));
 		}
 	}
 	return hr;
@@ -178,7 +178,7 @@ HRESULT Simulation::OnRender() {
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
 		m_Robot.constructRobot(m_pRT, m_pRedBrush);
-		m_Robot.followLine(m_pRT, m_pYellowBrush);
+		//m_Robot.followLine(m_pRT, m_pYellowBrush);
 
 		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(this->cursor, 5, 5);
 
@@ -213,7 +213,7 @@ void Simulation::OnResize(UINT width, UINT height)
 		// EndDraw.
 		m_pRT->Resize(size);
 
-		m_Robot.setArmCoord(0, width / 2, height / 2);
+		m_Robot.setArmStart(0, D2D1::Point2F(width / 2, height / 2));
 	}
 }
 

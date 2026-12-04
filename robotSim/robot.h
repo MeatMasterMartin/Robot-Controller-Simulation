@@ -13,13 +13,12 @@ public:
 	};
 private:
 
-
 	struct Arm {
-		int id;
 		float length;
 		float weight;
 		float angle;
-		Coord coord;
+		D2D_POINT_2F start;
+		D2D_POINT_2F end;
 	};
 
 
@@ -33,6 +32,7 @@ public:
 	void constructRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
 	void followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
 	void rotateArm(int id, float angle);
+	void recursiveFollowing();
 
 	int getNrOfPivots() {
 		return numberOfPivots;
@@ -42,8 +42,12 @@ public:
 		return this->arms[id].length;
 	}
 
-	Coord getArmCoords(int id) {
-		return this->arms[id].coord;
+	D2D_POINT_2F getArmStart(int id) {
+		return this->arms[id].start;
+	}
+
+	D2D_POINT_2F getArmEnd(int id) {
+		return this->arms[id].end;
 	}
 
 	float getArmAngle(int id) {
@@ -62,9 +66,28 @@ public:
 		this->arms[id].angle = newAngle;
 	}
 
-	void setArmCoord(int id, float x, float y) {
-		this->arms[id].coord.x = x;
-		this->arms[id].coord.y = y;
+	void setArmStart(int id, D2D_POINT_2F start) {
+		this->arms[id].start = start;
+	}
+	
+	void setArmEnd(int id, D2D_POINT_2F end) {
+		this->arms[id].end = end;
+	}
+
+	void updateAngle(int arm_id) {
+		D2D_POINT_2F start = this->arms[arm_id].start;
+		D2D_POINT_2F end = this->arms[arm_id].end;
+
+		this->arms[arm_id].angle = atan2f(end.y - start.y, end.x - start.x);
+	}
+
+	void updateArm(int id) {
+		float length = this->getArmLength(id);
+		float angle = this->getArmAngle(id);
+		D2D_POINT_2F start = this->getArmStart(id);
+
+		this->arms[id].end.x = start.x + cosf(angle) * length;
+		this->arms[id].end.y = start.y + sinf(angle) * length;
 	}
 };
 
