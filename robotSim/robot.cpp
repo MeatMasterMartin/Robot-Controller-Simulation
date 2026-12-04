@@ -66,15 +66,17 @@ void Robot::rotateArm(int id, float angle)
 
 void Robot::recursiveFollowing(D2D_POINT_2F cursor)
 {
-	FLOAT error = INFINITY;
+	FLOAT error;
 	D2D_POINT_2F base = getArmStart(0);
-	while (error > 0.1f) {
+	do {
+
+		error = 0;
 
 		// sweep from top down to settle into right position.
 		arms[numberOfPivots - 1].end = cursor;
 		updateAngle(numberOfPivots - 1);
 		updateArmReverse(numberOfPivots - 1);
-		for (int a = numberOfPivots - 1; a > 0; a--) {
+		for (int a = numberOfPivots - 2; a >= 0; a--) {
 			arms[a].end = arms[a + 1].start;
 			updateAngle(a);
 			updateArmReverse(a);
@@ -95,7 +97,7 @@ void Robot::recursiveFollowing(D2D_POINT_2F cursor)
 		for (int a = 1; a < numberOfPivots - 1; a++) {
 			error += utils::calcLength2Points(arms[a].start, arms[a - 1].end);
 		}
-	}
+	} while (error > 0.1f);
 }
 
 void Robot::followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)

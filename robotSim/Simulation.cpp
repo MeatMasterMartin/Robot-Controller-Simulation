@@ -185,9 +185,9 @@ HRESULT Simulation::OnRender() {
 
 		hr = m_pRT->EndDraw();
 
-		m_Robot.rotateArm(0, 0.01f);
-		m_Robot.rotateArm(1, -0.02f);
-		m_Robot.rotateArm(2, 0.03f);
+		//m_Robot.rotateArm(0, 0.01f);
+		//m_Robot.rotateArm(1, -0.02f);
+		//m_Robot.rotateArm(2, 0.03f);
 
 		if (hr == D2DERR_RECREATE_TARGET)
 		{
@@ -300,8 +300,8 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				pSimulation->cursor = { x,y };
 				float reach = pSimulation->m_Robot.getReach();
 				D2D_POINT_2F base = pSimulation->m_Robot.getArmStart(0);
-				if (reach < hypotf(base.x - x, base.y - y)) {
-					//pSimulation->m_Robot.recursiveFollowing(pSimulation->cursor);
+				if (reach > hypotf(base.x - x, base.y - y)) {
+					pSimulation->m_Robot.recursiveFollowing(pSimulation->cursor);
 				}
 			}
 			result = 0;
