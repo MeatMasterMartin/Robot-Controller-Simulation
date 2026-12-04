@@ -63,5 +63,13 @@ void Robot::followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
 {
 	assert(this->numberOfPivots == 3);
 
+	// draw line to follow.
+	Coord base = this->getArmCoords(0);
+	D2D1_POINT_2F point1 = D2D1::Point2F(base.x - 100, base.y - 50);
+	D2D1_POINT_2F point2 = D2D1::Point2F(base.x + 100, base.y - 50);
 
+	pRT->DrawLine(point1, point2, pBrush);
+
+	// calculate distance to line.
+	
 }

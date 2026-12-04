@@ -48,6 +48,7 @@ private:
     ID2D1PathGeometry* m_pObjectGeometry;
     ID2D1SolidColorBrush* m_pRedBrush;
     ID2D1SolidColorBrush* m_pYellowBrush;
+    D2D1_POINT_2F cursor;
 
 	Robot m_Robot;
     

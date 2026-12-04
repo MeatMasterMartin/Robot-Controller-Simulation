@@ -8,6 +8,7 @@
 #pragma comment(lib, "d2d1.lib")
 // Windows Header Files:
 #include <windows.h>
+#include <windowsx.h>
 
 // C RunTime Header Files:
 #include <stdlib.h>

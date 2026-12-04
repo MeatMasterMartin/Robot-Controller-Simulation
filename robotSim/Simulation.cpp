@@ -2,6 +2,8 @@
 #include "robotSim.h"
 #include "robot.h"
 
+
+
 Simulation::Simulation() :
 	m_hwnd(NULL),
 	m_pD2DFactory(NULL),
@@ -10,7 +12,8 @@ Simulation::Simulation() :
 	m_pObjectGeometry(NULL),
 	m_pRedBrush(NULL),
 	m_pYellowBrush(NULL),
-	m_Robot(Robot::Robot())
+	m_Robot(Robot::Robot()),
+	cursor{0.0f, 0.0f}
 {
 }
 
@@ -145,6 +148,11 @@ HRESULT Simulation::CreateDeviceResources()
 				&m_pRedBrush
 			);
 
+			m_pRT->CreateSolidColorBrush(
+				D2D1::ColorF(D2D1::ColorF::Yellow),
+				&m_pYellowBrush
+			);
+
 			// Place the robot on these coordinates. 
 			m_Robot.setArmCoord(0, rc.right/2, rc.bottom/2);
 		}
@@ -170,6 +178,11 @@ HRESULT Simulation::OnRender() {
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
 		m_Robot.constructRobot(m_pRT, m_pRedBrush);
+		m_Robot.followLine(m_pRT, m_pYellowBrush);
+
+		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(this->cursor, 5, 5);
+
+		m_pRT->DrawEllipse(cursorEllipse, this->m_pRedBrush);
 
 		hr = m_pRT->EndDraw();
 
@@ -274,6 +287,16 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 
 				pSimulation->OnRender();
 				EndPaint(hWnd, &ps);
+			}
+			result = 0;
+			wasHandled = true;
+			break;
+
+			case WM_MOUSEMOVE:
+			{
+				FLOAT x = GET_X_LPARAM(lParam);
+				FLOAT y = GET_Y_LPARAM(lParam);
+				pSimulation->cursor = { x,y };
 			}
 			result = 0;
 			wasHandled = true;
