@@ -177,11 +177,15 @@ HRESULT Simulation::OnRender() {
 
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
-		m_Robot.constructRobot(m_pRT, m_pRedBrush);
+		m_Robot.validateRobot(m_pRT, m_pRedBrush);
 
-		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(this->cursor, 5, 5);
+		for (int a = 0; a < m_Robot.getNrOfPivots() - 1; a++) {
+			m_pRT->DrawLine(m_Robot.getArmStart(a), m_Robot.getArmEnd(a), m_pRedBrush, 10.0f - 2 * a);
+		}
 
-		m_pRT->DrawEllipse(cursorEllipse, this->m_pRedBrush);
+		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(cursor, 5, 5);
+
+		m_pRT->DrawEllipse(cursorEllipse, m_pRedBrush);
 
 		hr = m_pRT->EndDraw();
 

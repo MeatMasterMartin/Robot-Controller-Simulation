@@ -1,6 +1,5 @@
 #include "robot.h"
 #include "robotSim.h"
-#include "utils.h"
 
 Robot::Robot(int pivots, float lengths[MAX_ARMS])
 {
@@ -24,31 +23,18 @@ Robot::~Robot()
 {
 }
 
-void Robot::constructRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
+void Robot::validateRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
 {
-	D2D1_POINT_2F point1, point2;
-	float angle = this->getArmAngle(0);
-	float length = this->getArmLength(0);
+	D2D1_POINT_2F start = getArmStart(0);
+	D2D1_POINT_2F end = getArmEnd(0);
+	float angle, length;
 
-	this->updateArm(0);
-	this->updateAngle(0);
+	updateArm(0);
 
-	point1 = this->getArmStart(0);
-	point2 = D2D1::Point2F(point1.x + (cosf(angle) * length),
-		point1.y + sinf(angle) * length);
-
-	pRT->DrawLine(point1, point2, pBrush, 10.0f);
-
-	for (int a = 1; a < this->getNrOfPivots(); a++) {
-		this->updateArm(a);
-		this->updateAngle(a);
-		angle = this->getArmAngle(a);
-		length = this->getArmLength(a);
-
-		point1 = point2;
-		point2 = D2D1::Point2F(point1.x + cosf(angle) * length,
-			point1.y + sinf(angle) * length);
-		pRT->DrawLine(point1, point2, pBrush, 10.0f - a);
+	for (int a = 1; a < getNrOfPivots(); a++) {
+		arms[a].start = arms[a - 1].end;
+		updateArm(a);
+		// TODO: fix rotation and model cohesion.
 	}
 }
 
@@ -102,10 +88,10 @@ void Robot::recursiveFollowing(D2D_POINT_2F cursor)
 
 void Robot::followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
 {
-	assert(this->numberOfPivots == 3);
+	assert(numberOfPivots == 3);
 
 	// draw line to follow.
-	D2D_POINT_2F base = this->getArmStart(0);
+	D2D_POINT_2F base = getArmStart(0);
 	D2D1_POINT_2F point1 = D2D1::Point2F(base.x - 100, base.y - 50);
 	D2D1_POINT_2F point2 = D2D1::Point2F(base.x + 100, base.y - 50);
 
@@ -113,4 +99,36 @@ void Robot::followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
 
 	// calculate distance to line.
 
+}
+
+void Robot::updateArmReverse(int id) {
+	float length = getArmLength(id);
+	float angle = getArmAngle(id);
+	D2D_POINT_2F end = getArmEnd(id);
+
+	arms[id].start.x = end.x - cosf(angle) * length;
+	arms[id].start.y = end.y - sinf(angle) * length;
+}
+
+float Robot::getReach() {
+	float reach = 0;
+	for (int a = 0; a < numberOfPivots - 1; a++) {
+		reach += arms[a].length;
+	}
+	return reach;
+}
+
+void Robot::updateArm(int id) {
+	float length = getArmLength(id);
+	float angle = getArmAngle(id);
+	D2D_POINT_2F start = getArmStart(id);
+
+	arms[id].end = utils::pointExtend(start, angle, length);
+}
+
+void Robot::updateAngle(int arm_id) {
+	D2D_POINT_2F start = arms[arm_id].start;
+	D2D_POINT_2F end = arms[arm_id].end;
+
+	arms[arm_id].angle = atan2f(end.y - start.y, end.x - start.x);
 }

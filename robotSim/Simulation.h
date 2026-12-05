@@ -48,19 +48,13 @@ private:
     ID2D1PathGeometry* m_pObjectGeometry;
     ID2D1SolidColorBrush* m_pRedBrush;
     ID2D1SolidColorBrush* m_pYellowBrush;
+    DWM_TIMING_INFO m_DwmTimingInfo;
     D2D1_POINT_2F cursor;
-
 	Robot m_Robot;
     
     // physical constants
 	float dt = 0.1f;
 	float g = 9.8f;
 
-    DWM_TIMING_INFO m_DwmTimingInfo;
-
-
-private:
 };
-
-HRESULT step(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBlackBrush, Robot* rob);
 

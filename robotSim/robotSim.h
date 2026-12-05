@@ -55,6 +55,9 @@
 #include <wincodec.h>
 #include <dwmapi.h>
 
+// Custom classes
+#include "utils.h"
+
 template<class Interface>
 inline void
 SafeRelease(
