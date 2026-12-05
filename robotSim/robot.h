@@ -12,6 +12,9 @@ private:
 		float length;
 		float weight;
 		float angle;
+		std::pair<float, float> minMaxAngles;
+		float angularVelocity;
+		bool atLimit;
 		D2D_POINT_2F start;
 		D2D_POINT_2F end;
 	};

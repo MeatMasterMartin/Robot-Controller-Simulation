@@ -49,8 +49,11 @@ private:
     ID2D1SolidColorBrush* m_pRedBrush;
     ID2D1SolidColorBrush* m_pYellowBrush;
     DWM_TIMING_INFO m_DwmTimingInfo;
-    D2D1_POINT_2F cursor;
+    D2D1_POINT_2F m_cursor;
+    D2D1_ELLIPSE m_rangeVisualizer;
+    ID2D1StrokeStyle* m_pStrokeStyle;
 	Robot m_Robot;
+    Robot m_GhostRobot;
     
     // physical constants
 	float dt = 0.1f;

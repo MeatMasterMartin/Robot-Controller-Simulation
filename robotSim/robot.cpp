@@ -9,6 +9,9 @@ Robot::Robot(int pivots, float lengths[MAX_ARMS])
 		arms[p] = { lengths[p],				// length
 					3.0f,					// weight
 					0.0f,					// angle
+					std::pair<float, float>{-std::_Pi_val, std::_Pi_val}, // minMaxAngle
+					0.0f,					// angularVelocity
+					true,					// atLimit
 					D2D_POINT_2F({0,0}),	// start
 					D2D_POINT_2F({0,0})		// end
 		};
@@ -25,16 +28,11 @@ Robot::~Robot()
 
 void Robot::validateRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
 {
-	D2D1_POINT_2F start = getArmStart(0);
-	D2D1_POINT_2F end = getArmEnd(0);
-	float angle, length;
-
 	updateArm(0);
 
 	for (int a = 1; a < getNrOfPivots(); a++) {
 		arms[a].start = arms[a - 1].end;
 		updateArm(a);
-		// TODO: fix rotation and model cohesion.
 	}
 }
 
@@ -44,9 +42,9 @@ void Robot::rotateArm(int id, float angle)
 	D2D1::Matrix3x2F rotMatrix;
 	D2D1MakeRotateMatrix(angle, arms[id].start, &rotMatrix);
 	for (int j = id; j < numberOfPivots; j++) {
-		arms[j].angle += angle;
 		arms[j].start = rotMatrix.TransformPoint(arms[j].start);
 		arms[j].end = rotMatrix.TransformPoint(arms[j].end);
+		updateAngle(j);
 	}
 }
 
@@ -101,14 +99,6 @@ void Robot::followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
 
 }
 
-void Robot::updateArmReverse(int id) {
-	float length = getArmLength(id);
-	float angle = getArmAngle(id);
-	D2D_POINT_2F end = getArmEnd(id);
-
-	arms[id].start.x = end.x - cosf(angle) * length;
-	arms[id].start.y = end.y - sinf(angle) * length;
-}
 
 float Robot::getReach() {
 	float reach = 0;
@@ -122,13 +112,25 @@ void Robot::updateArm(int id) {
 	float length = getArmLength(id);
 	float angle = getArmAngle(id);
 	D2D_POINT_2F start = getArmStart(id);
+	updateAngle(id);
 
 	arms[id].end = utils::pointExtend(start, angle, length);
+}
+
+void Robot::updateArmReverse(int id) {
+	float length = getArmLength(id);
+	float angle = getArmAngle(id);
+	D2D_POINT_2F end = getArmEnd(id);
+	updateAngle(id);
+
+
+	arms[id].start = utils::pointExtend(end, angle + std::_Pi_val, length);
 }
 
 void Robot::updateAngle(int arm_id) {
 	D2D_POINT_2F start = arms[arm_id].start;
 	D2D_POINT_2F end = arms[arm_id].end;
 
-	arms[arm_id].angle = atan2f(end.y - start.y, end.x - start.x);
+	float newAngle = atan2f(end.y - start.y, end.x - start.x);
+	arms[arm_id].angle = newAngle;
 }
