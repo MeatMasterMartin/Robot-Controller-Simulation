@@ -20,7 +20,7 @@ private:
 	};
 
 
-	int numberOfPivots;
+	int numberOfArms;
 	Arm arms[MAX_ARMS] = { 0 };
 
 public:
@@ -29,7 +29,8 @@ public:
 	Robot(int pivots, float lengths[MAX_ARMS]);
 	Robot();
 	~Robot();
-	void validateRobot(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
+	void initialize();
+	void validateRobot();
 	void followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
@@ -39,8 +40,8 @@ public:
 	float getReach();
 
 	// GETTERS
-	int getNrOfPivots() {
-		return numberOfPivots;
+	int getNrOfArms() {
+		return numberOfArms;
 	}
 
 	float getArmLength(int id) {

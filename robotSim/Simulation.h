@@ -51,7 +51,7 @@ private:
     DWM_TIMING_INFO m_DwmTimingInfo;
     D2D1_POINT_2F m_cursor;
     D2D1_ELLIPSE m_rangeVisualizer;
-    ID2D1StrokeStyle* m_pStrokeStyle;
+    ID2D1StrokeStyle* m_pRangeStrokeStyle;
 	Robot m_Robot;
     Robot m_GhostRobot;
     

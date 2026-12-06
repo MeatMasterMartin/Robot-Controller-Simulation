@@ -12,9 +12,9 @@ Simulation::Simulation() :
 	m_pObjectGeometry(NULL),
 	m_pRedBrush(NULL),
 	m_pYellowBrush(NULL),
-	m_pStrokeStyle(NULL),
+	m_pRangeStrokeStyle(NULL),
 	m_Robot(Robot::Robot()),
-	m_cursor{ 0.0f, 0.0f }
+	m_cursor{ NULL, NULL }
 {
 }
 
@@ -79,10 +79,6 @@ HRESULT Simulation::Initialize()
 
 			if (SUCCEEDED(hr))
 			{
-				for (int a = 0; a < m_Robot.getNrOfPivots() - 1; a++) {
-					m_Robot.setArmAngle(a, static_cast<float>(rand() % 360) / 360.0f * 2.0f * static_cast<float>(std::_Pi_val));
-				}
-
 				ZeroMemory(&m_DwmTimingInfo, sizeof(m_DwmTimingInfo));
 				m_DwmTimingInfo.cbSize = sizeof(m_DwmTimingInfo);
 
@@ -114,8 +110,23 @@ HRESULT Simulation::CreateDeviceIndependentResources() {
 		D2D1_FACTORY_TYPE_SINGLE_THREADED,
 		&m_pD2DFactory
 	);
-	float lengths[MAX_ARMS] = { 100, 75, 50 };
-	m_Robot = Robot::Robot(4, lengths);
+
+	m_pD2DFactory->CreateStrokeStyle(
+		D2D1::StrokeStyleProperties(
+			D2D1_CAP_STYLE_FLAT,
+			D2D1_CAP_STYLE_FLAT,
+			D2D1_CAP_STYLE_FLAT,
+			D2D1_LINE_JOIN_MITER,
+			10.0f,
+			D2D1_DASH_STYLE_DASH,
+			0.0f),
+		NULL,
+		0,
+		&m_pRangeStrokeStyle
+	);
+
+	float lengths[MAX_ARMS] = { 50, 75, 100 };
+	m_Robot = Robot::Robot(3, lengths);
 	m_GhostRobot = m_Robot;
 	m_rangeVisualizer = D2D1::Ellipse(m_Robot.getArmStart(0), m_Robot.getReach(), m_Robot.getReach());
 
@@ -158,6 +169,8 @@ HRESULT Simulation::CreateDeviceResources()
 
 			// Place the robot on these coordinates.
 			m_Robot.setArmStart(0, D2D1::Point2F(rc.right / 2, rc.bottom / 2));
+			m_Robot.validateRobot();
+			m_cursor = m_Robot.getArmEnd(2);
 		}
 	}
 	return hr;
@@ -180,30 +193,15 @@ HRESULT Simulation::OnRender() {
 
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 
-		m_Robot.validateRobot(m_pRT, m_pRedBrush);
+		m_Robot.validateRobot();
 
-		for (int a = 0; a < m_Robot.getNrOfPivots() - 1; a++) {
+		for (int a = 0; a < m_Robot.getNrOfArms(); a++) {
 			m_pRT->DrawLine(m_Robot.getArmStart(a), m_Robot.getArmEnd(a), m_pRedBrush, 10.0f - 2 * a);
 		}
 
 		m_rangeVisualizer.point = m_Robot.getArmStart(0);
 
-		float dashes[] = { 10.0f, 10.0f };
-		hr = m_pD2DFactory->CreateStrokeStyle(
-			D2D1::StrokeStyleProperties(
-				D2D1_CAP_STYLE_FLAT,
-				D2D1_CAP_STYLE_FLAT,
-				D2D1_CAP_STYLE_ROUND,
-				D2D1_LINE_JOIN_MITER,
-				10.0f,
-				D2D1_DASH_STYLE_DASH,
-				0.0f),
-			dashes,
-			ARRAYSIZE(dashes),
-			&m_pStrokeStyle
-		);
-
-		m_pRT->DrawEllipse(&m_rangeVisualizer, m_pRedBrush, 3.0f, m_pStrokeStyle);
+		m_pRT->DrawEllipse(&m_rangeVisualizer, m_pRedBrush, 3.0f, m_pRangeStrokeStyle);
 
 		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(m_cursor, 5, 5);
 
@@ -314,7 +312,7 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 
 					// Settle ghost into position.
 					pSimulation->m_GhostRobot.recursiveFollowing(pSimulation->m_cursor);
-					pSimulation->m_Robot.recursiveFollowing(pSimulation->m_cursor);
+					//pSimulation->m_Robot.recursiveFollowing(pSimulation->m_cursor);
 				}
 
 				pSimulation->OnRender();

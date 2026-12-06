@@ -1,7 +1,8 @@
 #pragma once
 
-#define MAX_PIVOTS 10
+#define MAX_PIVOTS 5
 #define MAX_ARMS (MAX_PIVOTS - 1)
+#define PI 3.1415f
 
 #include "resource.h"
 #include "d2d1.h"
