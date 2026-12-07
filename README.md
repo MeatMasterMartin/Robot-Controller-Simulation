@@ -1,7 +1,7 @@
 # Robot Simulator
 
 The simulator is simply a tool for creating and testing control systems used in "arm" type robots that are commonly found in industries. Eventually, the simulator will be used to
-develop a physical prototype robot. 
+develop a physical prototype robot in 3D.
 
 ## Roadmap
 
@@ -10,8 +10,10 @@ The following points outline the roadmap for the simulator itself. Many of them 
 - ~~Get a window going.~~
 - ~~Create a virtual playground.~~
 - ~~Model robot.~~
-- Code simple physics engine.
-- Develop control system module.
+- Code simple 2D physics engine.
+- Develop simple control system module.
+- Code more advanced 3D physics engine.
+- Develop more advanced control system module.
 - Develop interface with physical hardware.
 
 ## AI Policy
