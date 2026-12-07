@@ -3,7 +3,7 @@
 The simulator is simply a tool for creating and testing control systems used in "arm" type robots that are commonly found in industries. Eventually, the simulator will be used to
 develop a physical prototype robot in 3D.
 
-![](./robot-20261207.gif)
+![Super simple simulation](./robot-first-look.gif)
 
 ## Roadmap
 
