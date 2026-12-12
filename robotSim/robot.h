@@ -23,6 +23,9 @@ private:
 	int numberOfArms;
 	Arm arms[MAX_ARMS] = { 0 };
 
+	// for following line.
+	bool forward = true;
+
 public:
 
 	// METHODS
@@ -31,9 +34,10 @@ public:
 	~Robot();
 	void initialize();
 	void validateRobot();
-	void followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush);
+	void followLine(float height, float velocity);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
+	void move();
 	void updateAngle(int arm_id);
 	void updateArm(int id);
 	void updateArmReverse(int id);
@@ -64,6 +68,10 @@ public:
 		return arms[id].weight;
 	}
 
+	float getArmAngularVelocity(int id) {
+		return arms[id].angularVelocity;
+	}
+
 	// SETTERS
 	void setArmLength(int id, float newLength) {
 		arms[id].length = newLength;
@@ -79,6 +87,10 @@ public:
 	
 	void setArmEnd(int id, D2D_POINT_2F end) {
 		arms[id].end = end;
+	}
+
+	void setArmAngularVelocity(int id, float angularVelocity) {
+		arms[id].angularVelocity = angularVelocity;
 	}
 
 };

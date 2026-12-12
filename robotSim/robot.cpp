@@ -96,19 +96,56 @@ void Robot::recursiveFollowing(D2D_POINT_2F cursor)
 	} while (error > 0.1f);
 }
 
-void Robot::followLine(ID2D1HwndRenderTarget* pRT, ID2D1SolidColorBrush* pBrush)
+void Robot::move()
 {
-	assert(numberOfArms == 3);
+}
 
-	// draw line to follow.
-	D2D_POINT_2F base = getArmStart(0);
-	D2D1_POINT_2F point1 = D2D1::Point2F(base.x - 100, base.y - 50);
-	D2D1_POINT_2F point2 = D2D1::Point2F(base.x + 100, base.y - 50);
 
-	pRT->DrawLine(point1, point2, pBrush);
+void Robot::followLine(float height, float velocity)
+{
 
-	// calculate distance to line.
+	height = -height;
+	//start with 2 arms to follow a point
+	assert(numberOfArms == 2);
 
+	float l_0 = arms[0].length;
+	float l_1 = arms[1].length;
+	float a_0 = arms[0].angle;
+	float a_1 = arms[1].angle;
+	float maxX = fabsf(sqrtf(powf(getReach(), 2) - powf(height, 2)));
+	float minX = -maxX;
+
+	float dt = 0.1f;
+
+	assert(height <= (l_0 + l_1));
+
+	arms[1].angle = asinf((height - l_0 * sinf(a_0)) / l_1);
+	validateRobot();
+
+	D2D1_POINT_2F base = arms[0].start;
+	D2D1_POINT_2F toolPos = arms[1].end;
+
+	if (forward) {
+		if ((toolPos.x - base.x) < maxX) {
+			arms[1].angularVelocity = velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1)));
+			arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
+		}
+		else {
+			forward = !forward;
+		}
+	}
+	else {
+		if ((toolPos.x - base.x) > minX) {
+			arms[1].angularVelocity = -(velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
+			arms[0].angularVelocity = arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_1)));
+		}
+		else {
+			forward = !forward;
+		}
+	}
+	arms[0].angle += arms[0].angularVelocity * dt;
+	arms[1].angle += arms[1].angularVelocity * dt;
+	validateRobot();
 }
 
 
@@ -121,11 +158,10 @@ float Robot::getReach() {
 }
 
 void Robot::updateArm(int id) {
-	float length = getArmLength(id);
-	float angle = getArmAngle(id);
-	D2D_POINT_2F start = getArmStart(id);
+	float length = arms[id].length;
+	D2D_POINT_2F start = arms[id].start;
 
-	arms[id].end = utils::pointExtend(start, angle, length);
+	arms[id].end = utils::pointExtend(start, arms[id].angle, length);
 }
 
 void Robot::updateArmReverse(int id) {

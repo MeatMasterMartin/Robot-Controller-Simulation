@@ -25,6 +25,7 @@ private:
     void DiscardDeviceResources();
 
     HRESULT OnRender();
+    void step();
 
     void OnResize(
         UINT width,

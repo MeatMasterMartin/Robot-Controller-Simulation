@@ -125,8 +125,9 @@ HRESULT Simulation::CreateDeviceIndependentResources() {
 		&m_pRangeStrokeStyle
 	);
 
-	float lengths[MAX_ARMS] = { 50, 75, 100 };
-	m_Robot = Robot::Robot(3, lengths);
+	float lengths[MAX_ARMS] = { 50, 75, 85, 20 };
+	m_Robot = Robot::Robot(2, lengths);
+	m_Robot.setArmAngle(0, -3.0f * PI / 4.0f); // initialize for following line.
 	m_GhostRobot = m_Robot;
 	m_rangeVisualizer = D2D1::Ellipse(m_Robot.getArmStart(0), m_Robot.getReach(), m_Robot.getReach());
 
@@ -169,8 +170,10 @@ HRESULT Simulation::CreateDeviceResources()
 
 			// Place the robot on these coordinates.
 			m_Robot.setArmStart(0, D2D1::Point2F(rc.right / 2, rc.bottom / 2));
+			m_GhostRobot.setArmStart(0, m_Robot.getArmStart(0));
 			m_Robot.validateRobot();
-			m_cursor = m_Robot.getArmEnd(2);
+			m_GhostRobot.validateRobot();
+			m_cursor = m_Robot.getArmEnd(m_Robot.getNrOfArms() - 1);
 		}
 	}
 	return hr;
@@ -192,10 +195,19 @@ HRESULT Simulation::OnRender() {
 		m_pRT->BeginDraw();
 
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
-
 		m_Robot.validateRobot();
+		m_GhostRobot.validateRobot();
+
+		float height = m_Robot.getReach() / 2.0f;
+
+		m_pRT->DrawLine(
+			D2D1::Point2F(0.0f, m_Robot.getArmStart(0).y - height),
+			D2D1::Point2F(m_pRT->GetSize().width, m_Robot.getArmStart(0).y - height),
+			m_pRedBrush
+		);
 
 		for (int a = 0; a < m_Robot.getNrOfArms(); a++) {
+			m_pRT->DrawLine(m_GhostRobot.getArmStart(a), m_GhostRobot.getArmEnd(a), m_pYellowBrush, 10.0f - 2 * a);
 			m_pRT->DrawLine(m_Robot.getArmStart(a), m_Robot.getArmEnd(a), m_pRedBrush, 10.0f - 2 * a);
 		}
 
@@ -220,6 +232,12 @@ HRESULT Simulation::OnRender() {
 	return hr;
 }
 
+// takes a step in the simulation.
+void Simulation::step()
+{
+
+}
+
 void Simulation::OnResize(UINT width, UINT height)
 {
 	if (m_pRT)
@@ -234,7 +252,9 @@ void Simulation::OnResize(UINT width, UINT height)
 		m_pRT->Resize(size);
 
 		m_Robot.setArmStart(0, D2D1::Point2F(width / 2, height / 2));
+		m_GhostRobot.setArmStart(0, D2D1::Point2F(width / 2, height / 2));
 		m_Robot.updateArm(0);
+		m_GhostRobot.updateArm(0);
 	}
 }
 
@@ -306,14 +326,25 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				PAINTSTRUCT ps;
 				BeginPaint(hWnd, &ps);
 
-				float reach = pSimulation->m_Robot.getReach();
-				D2D_POINT_2F base = pSimulation->m_Robot.getArmStart(0);
-				if (reach > hypotf(base.x - pSimulation->m_cursor.x, base.y - pSimulation->m_cursor.y)) {
+				float height = pSimulation->m_Robot.getReach() / 2.0f;
 
-					// Settle ghost into position.
-					pSimulation->m_GhostRobot.recursiveFollowing(pSimulation->m_cursor);
-					//pSimulation->m_Robot.recursiveFollowing(pSimulation->m_cursor);
-				}
+				pSimulation->m_Robot.followLine(height, 4.0f);
+
+
+				//float reach = pSimulation->m_Robot.getReach();
+				//D2D_POINT_2F base = pSimulation->m_Robot.getArmStart(0);
+				//if (reach > hypotf(base.x - pSimulation->m_cursor.x, base.y - pSimulation->m_cursor.y)) {
+
+				//	// Settle ghost into position.
+				//	pSimulation->m_GhostRobot.recursiveFollowing(pSimulation->m_cursor);
+				//}
+
+				//float angularDiff = 0;
+				//for (int a = 0; a < pSimulation->m_Robot.getNrOfArms(); a++) {
+				//	angularDiff = pSimulation->m_GhostRobot.getArmAngle(a) - pSimulation->m_Robot.getArmAngle(a);
+				//	pSimulation->m_Robot.setArmAngularVelocity(a, angularDiff);
+				//	pSimulation->m_Robot.rotateArm(a, pSimulation->m_Robot.getArmAngularVelocity(a));
+				//}
 
 				pSimulation->OnRender();
 				EndPaint(hWnd, &ps);
