@@ -24,7 +24,6 @@ private:
 	Arm arms[MAX_ARMS] = { 0 };
 
 	// for following line.
-	bool forward = true;
 	bool onMission = false;
 
 public:
@@ -93,6 +92,10 @@ public:
 
 	void setArmAngularVelocity(int id, float angularVelocity) {
 		arms[id].angularVelocity = angularVelocity;
+	}
+
+	void setMissionStatus(bool status) {
+		onMission = status;
 	}
 
 };

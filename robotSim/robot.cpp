@@ -113,29 +113,11 @@ void Robot::followHorizontalLine(float height, float velocity, float angleOffset
 	assert(fabsf(height) <= (l_0 + l_1));
 
 	float a_0 = arms[0].angle + angleOffset;
-
-	if (!onMission) {
-		//arms[1].angle = asinf(fminf(fmaxf((height - l_0 * sinf(a_0)) / l_1, -1.0f), 1.0f));
-		//validateRobot();
-		onMission = true;
-	}
-
 	float a_1 = arms[1].angle + angleOffset;
 
 
 	D2D1_POINT_2F base = arms[0].start;
 	D2D1_POINT_2F toolPos = arms[1].end;
-
-
-	//float maxX = sqrtf(powf(getReach(), 2) - powf(height, 2)) - 10;
-	//float minX = -maxX;
-	//if (((toolPos.x - base.x) >= maxX && !forward) || ((toolPos.x - base.x) <= minX && forward)) {
-	//	forward = !forward;
-	//}
-
-	//if (!forward) {
-	//	velocity *= -1.0f;
-	//}
 
 	arms[1].angularVelocity = (velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
 	arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
@@ -147,7 +129,7 @@ void Robot::followHorizontalLine(float height, float velocity, float angleOffset
 
 void Robot::followLineToDestination(D2D_POINT_2F cursor, float toolVelocity)
 {
-	float minError = 0.1f;
+	float minError = 1.0f;
 
 	D2D_POINT_2F toolPos = arms[numberOfArms - 1].end;
 	D2D_POINT_2F base = arms[0].start;
@@ -156,7 +138,7 @@ void Robot::followLineToDestination(D2D_POINT_2F cursor, float toolVelocity)
 
 	float height = sinf(angle) * (cosf(angle) * ((toolPos.y - base.y) / sinf(angle)) - (toolPos.x - base.x));
 	float angleOffset = PI - angle;
-	if (utils::calcLength2Points(cursor, toolPos) >= minError) {
+	if (utils::calcLength2Points(cursor, toolPos) > minError) {
 		followHorizontalLine(height, toolVelocity, angleOffset);
 	}
 	else {

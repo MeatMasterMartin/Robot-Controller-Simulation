@@ -199,7 +199,7 @@ HRESULT Simulation::OnRender() {
 		m_GhostRobot.validateRobot();
 
 		for (int a = 0; a < m_Robot.getNrOfArms(); a++) {
-			m_pRT->DrawLine(m_GhostRobot.getArmStart(a), m_GhostRobot.getArmEnd(a), m_pYellowBrush, 10.0f - 2 * a);
+			//m_pRT->DrawLine(m_GhostRobot.getArmStart(a), m_GhostRobot.getArmEnd(a), m_pYellowBrush, 10.0f - 2 * a);
 			m_pRT->DrawLine(m_Robot.getArmStart(a), m_Robot.getArmEnd(a), m_pRedBrush, 10.0f - 2 * a);
 		}
 
@@ -320,22 +320,6 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 
 				pSimulation->m_Robot.followLineToDestination(pSimulation->m_cursor, 1500.0f);
 
-
-				//float reach = pSimulation->m_Robot.getReach();
-				//D2D_POINT_2F base = pSimulation->m_Robot.getArmStart(0);
-				//if (reach > hypotf(base.x - pSimulation->m_cursor.x, base.y - pSimulation->m_cursor.y)) {
-
-				//	// Settle ghost into position.
-				//	pSimulation->m_GhostRobot.recursiveFollowing(pSimulation->m_cursor);
-				//}
-
-				//float angularDiff = 0;
-				//for (int a = 0; a < pSimulation->m_Robot.getNrOfArms(); a++) {
-				//	angularDiff = pSimulation->m_GhostRobot.getArmAngle(a) - pSimulation->m_Robot.getArmAngle(a);
-				//	pSimulation->m_Robot.setArmAngularVelocity(a, angularDiff);
-				//	pSimulation->m_Robot.rotateArm(a, pSimulation->m_Robot.getArmAngularVelocity(a));
-				//}
-
 				pSimulation->OnRender();
 				EndPaint(hWnd, &ps);
 			}
@@ -348,6 +332,7 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				FLOAT x = GET_X_LPARAM(lParam);
 				FLOAT y = GET_Y_LPARAM(lParam);
 				pSimulation->m_cursor = { x,y };
+				pSimulation->m_Robot.setMissionStatus(true);
 			}
 			result = 0;
 			wasHandled = true;
