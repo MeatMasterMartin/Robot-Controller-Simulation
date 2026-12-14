@@ -3,6 +3,7 @@
 #define MAX_PIVOTS 5
 #define MAX_ARMS (MAX_PIVOTS - 1)
 #define PI 3.1415f
+#define DT 0.001f
 
 #include "resource.h"
 #include "d2d1.h"

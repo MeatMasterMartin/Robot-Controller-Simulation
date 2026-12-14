@@ -125,9 +125,9 @@ HRESULT Simulation::CreateDeviceIndependentResources() {
 		&m_pRangeStrokeStyle
 	);
 
-	float lengths[MAX_ARMS] = { 50, 75, 85, 20 };
+	float lengths[MAX_ARMS] = { 100, 50, 85, 20 };
 	m_Robot = Robot::Robot(2, lengths);
-	m_Robot.setArmAngle(0, -3.0f * PI / 4.0f); // initialize for following line.
+	m_Robot.setArmAngle(0, -9.0f * PI / 10.0f); // initialize for following line.
 	m_GhostRobot = m_Robot;
 	m_rangeVisualizer = D2D1::Ellipse(m_Robot.getArmStart(0), m_Robot.getReach(), m_Robot.getReach());
 
@@ -198,7 +198,7 @@ HRESULT Simulation::OnRender() {
 		m_Robot.validateRobot();
 		m_GhostRobot.validateRobot();
 
-		float height = m_Robot.getReach() / 2.0f;
+		float height = m_Robot.getReach() * 0.5f;
 
 		m_pRT->DrawLine(
 			D2D1::Point2F(0.0f, m_Robot.getArmStart(0).y - height),
@@ -326,9 +326,9 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				PAINTSTRUCT ps;
 				BeginPaint(hWnd, &ps);
 
-				float height = pSimulation->m_Robot.getReach() / 2.0f;
+				float height = pSimulation->m_Robot.getReach() * 0.5f;
 
-				pSimulation->m_Robot.followLine(height, 4.0f);
+				pSimulation->m_Robot.followLine(height, 400.0f);
 
 
 				//float reach = pSimulation->m_Robot.getReach();

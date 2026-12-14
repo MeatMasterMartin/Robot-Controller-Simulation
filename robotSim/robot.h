@@ -25,6 +25,7 @@ private:
 
 	// for following line.
 	bool forward = true;
+	bool onMission = false;
 
 public:
 

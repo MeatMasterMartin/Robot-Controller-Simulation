@@ -110,41 +110,38 @@ void Robot::followLine(float height, float velocity)
 
 	float l_0 = arms[0].length;
 	float l_1 = arms[1].length;
+	assert(fabsf(height) <= (l_0 + l_1));
+
 	float a_0 = arms[0].angle;
+
+	if (!onMission) {
+		arms[1].angle = asinf(fminf(fmaxf((height - l_0 * sinf(a_0)) / l_1, -1.0f), 1.0f));
+		validateRobot();
+		onMission = true;
+	}
+
 	float a_1 = arms[1].angle;
-	float maxX = fabsf(sqrtf(powf(getReach(), 2) - powf(height, 2)));
+
+	float maxX = sqrtf(powf(getReach(), 2) - powf(height, 2)) - 10;
 	float minX = -maxX;
-
-	float dt = 0.1f;
-
-	assert(height <= (l_0 + l_1));
-
-	arms[1].angle = asinf((height - l_0 * sinf(a_0)) / l_1);
-	validateRobot();
 
 	D2D1_POINT_2F base = arms[0].start;
 	D2D1_POINT_2F toolPos = arms[1].end;
 
-	if (forward) {
-		if ((toolPos.x - base.x) < maxX) {
-			arms[1].angularVelocity = velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1)));
-			arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
-		}
-		else {
-			forward = !forward;
-		}
+	if (((toolPos.x - base.x) >= maxX && !forward) || ((toolPos.x - base.x) <= minX && forward)) {
+		forward = !forward;
+		//arms[1].angle = asinf(fminf(fmaxf((height - l_0 * sinf(a_0)) / l_1, -1.0f), 1.0f));
 	}
-	else {
-		if ((toolPos.x - base.x) > minX) {
-			arms[1].angularVelocity = -(velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
-			arms[0].angularVelocity = arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_1)));
-		}
-		else {
-			forward = !forward;
-		}
+
+	if (!forward) {
+		velocity *= -1.0f;
 	}
-	arms[0].angle += arms[0].angularVelocity * dt;
-	arms[1].angle += arms[1].angularVelocity * dt;
+
+	arms[1].angularVelocity = (velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
+	arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
+
+	arms[0].angle += arms[0].angularVelocity * DT;
+	arms[1].angle += arms[1].angularVelocity * DT;
 	validateRobot();
 }
 
