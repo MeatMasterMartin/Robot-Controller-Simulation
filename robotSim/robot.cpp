@@ -100,8 +100,8 @@ void Robot::move()
 {
 }
 
-
-void Robot::followLine(float height, float velocity)
+// angleOffset is used to calculate non-horizontal paths.
+void Robot::followHorizontalLine(float height, float velocity, float angleOffset)
 {
 
 	height = -height;
@@ -112,30 +112,30 @@ void Robot::followLine(float height, float velocity)
 	float l_1 = arms[1].length;
 	assert(fabsf(height) <= (l_0 + l_1));
 
-	float a_0 = arms[0].angle;
+	float a_0 = arms[0].angle + angleOffset;
 
 	if (!onMission) {
-		arms[1].angle = asinf(fminf(fmaxf((height - l_0 * sinf(a_0)) / l_1, -1.0f), 1.0f));
-		validateRobot();
+		//arms[1].angle = asinf(fminf(fmaxf((height - l_0 * sinf(a_0)) / l_1, -1.0f), 1.0f));
+		//validateRobot();
 		onMission = true;
 	}
 
-	float a_1 = arms[1].angle;
+	float a_1 = arms[1].angle + angleOffset;
 
-	float maxX = sqrtf(powf(getReach(), 2) - powf(height, 2)) - 10;
-	float minX = -maxX;
 
 	D2D1_POINT_2F base = arms[0].start;
 	D2D1_POINT_2F toolPos = arms[1].end;
 
-	if (((toolPos.x - base.x) >= maxX && !forward) || ((toolPos.x - base.x) <= minX && forward)) {
-		forward = !forward;
-		//arms[1].angle = asinf(fminf(fmaxf((height - l_0 * sinf(a_0)) / l_1, -1.0f), 1.0f));
-	}
 
-	if (!forward) {
-		velocity *= -1.0f;
-	}
+	//float maxX = sqrtf(powf(getReach(), 2) - powf(height, 2)) - 10;
+	//float minX = -maxX;
+	//if (((toolPos.x - base.x) >= maxX && !forward) || ((toolPos.x - base.x) <= minX && forward)) {
+	//	forward = !forward;
+	//}
+
+	//if (!forward) {
+	//	velocity *= -1.0f;
+	//}
 
 	arms[1].angularVelocity = (velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
 	arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
@@ -143,6 +143,25 @@ void Robot::followLine(float height, float velocity)
 	arms[0].angle += arms[0].angularVelocity * DT;
 	arms[1].angle += arms[1].angularVelocity * DT;
 	validateRobot();
+}
+
+void Robot::followLineToDestination(D2D_POINT_2F cursor, float toolVelocity)
+{
+	float minError = 0.1f;
+
+	D2D_POINT_2F toolPos = arms[numberOfArms - 1].end;
+	D2D_POINT_2F base = arms[0].start;
+	float angle = atan2f(cursor.y - toolPos.y, cursor.x - toolPos.x);
+	D2D_MATRIX_3X2_F rotMatrix = D2D1::Matrix3x2F::Rotation(angle, arms[0].start);
+
+	float height = sinf(angle) * (cosf(angle) * ((toolPos.y - base.y) / sinf(angle)) - (toolPos.x - base.x));
+	float angleOffset = PI - angle;
+	if (utils::calcLength2Points(cursor, toolPos) >= minError) {
+		followHorizontalLine(height, toolVelocity, angleOffset);
+	}
+	else {
+		onMission = false;
+	}
 }
 
 

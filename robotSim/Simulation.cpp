@@ -125,7 +125,7 @@ HRESULT Simulation::CreateDeviceIndependentResources() {
 		&m_pRangeStrokeStyle
 	);
 
-	float lengths[MAX_ARMS] = { 100, 50, 85, 20 };
+	float lengths[MAX_ARMS] = { 100, 100, 85, 20 };
 	m_Robot = Robot::Robot(2, lengths);
 	m_Robot.setArmAngle(0, -9.0f * PI / 10.0f); // initialize for following line.
 	m_GhostRobot = m_Robot;
@@ -197,14 +197,6 @@ HRESULT Simulation::OnRender() {
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
 		m_Robot.validateRobot();
 		m_GhostRobot.validateRobot();
-
-		float height = m_Robot.getReach() * 0.5f;
-
-		m_pRT->DrawLine(
-			D2D1::Point2F(0.0f, m_Robot.getArmStart(0).y - height),
-			D2D1::Point2F(m_pRT->GetSize().width, m_Robot.getArmStart(0).y - height),
-			m_pRedBrush
-		);
 
 		for (int a = 0; a < m_Robot.getNrOfArms(); a++) {
 			m_pRT->DrawLine(m_GhostRobot.getArmStart(a), m_GhostRobot.getArmEnd(a), m_pYellowBrush, 10.0f - 2 * a);
@@ -326,9 +318,7 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				PAINTSTRUCT ps;
 				BeginPaint(hWnd, &ps);
 
-				float height = pSimulation->m_Robot.getReach() * 0.5f;
-
-				pSimulation->m_Robot.followLine(height, 400.0f);
+				pSimulation->m_Robot.followLineToDestination(pSimulation->m_cursor, 1500.0f);
 
 
 				//float reach = pSimulation->m_Robot.getReach();

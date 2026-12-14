@@ -35,7 +35,8 @@ public:
 	~Robot();
 	void initialize();
 	void validateRobot();
-	void followLine(float height, float velocity);
+	void followHorizontalLine(float height, float velocity, float angleOffset);
+	void followLineToDestination(D2D_POINT_2F cursor, float toolVelocity);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
 	void move();
