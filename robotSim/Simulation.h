@@ -32,8 +32,6 @@ private:
         UINT height
     );
 
-    void OnTimer();
-
     static LRESULT CALLBACK WndProc(
         HWND hWnd,
         UINT message,
@@ -53,8 +51,8 @@ private:
     D2D1_POINT_2F m_cursor;
     D2D1_ELLIPSE m_rangeVisualizer;
     ID2D1StrokeStyle* m_pRangeStrokeStyle;
-	Robot m_Robot;
-    Robot m_GhostRobot;
+	Robot* m_pRobot;
+    Robot* m_pGhostRobot;
     
     // physical constants
 	float dt = 0.1f;

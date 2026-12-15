@@ -1,11 +1,11 @@
 #include "robot.h"
 #include "robotSim.h"
 
-Robot::Robot(int arms, float lengths[MAX_ARMS])
+Robot::Robot(int arms, float lengths[MAX_ARMS]) : numberOfArms(arms), onMission(false)
 {
 	assert(arms >= 1);
-	numberOfArms = arms;
 	float angle = 0.0f;
+
 	for (int p = 0; p < arms; p++) {
 		if (p % 2 == 0) {
 			angle = -PI / 4.0f;
@@ -13,20 +13,20 @@ Robot::Robot(int arms, float lengths[MAX_ARMS])
 		else {
 			angle = -PI;
 		}
-		this->arms[p] = { lengths[p],				// length
-					3.0f,					// weight
-					angle,					// angle
-					std::pair<float, float>{-PI / 8.0f, -7.0f * PI / 8.0f}, // minMaxAngle
-					0.0f,					// angularVelocity
-					true,					// atLimit
-					D2D_POINT_2F({0,0}),	// start
-					D2D_POINT_2F({0,0})		// end
-		};
+		this->arms[p] = Arm(lengths[p], 5.0f - p, angle);
 	}
+
 	validateRobot();
 }
 
-Robot::Robot()
+Robot::Robot(Robot const& oldRobot) : onMission(oldRobot.onMission), numberOfArms(oldRobot.numberOfArms)
+{
+	for (int a = 0; a < numberOfArms; a++) {
+		arms[a] = oldRobot.arms[a];
+	}
+}
+
+Robot::Robot() : numberOfArms(2)
 {
 }
 
@@ -34,15 +34,11 @@ Robot::~Robot()
 {
 }
 
-void Robot::initialize() {
-
-}
-
 void Robot::validateRobot()
 {
 	updateArm(0);
 
-	for (int a = 1; a < getNrOfArms(); a++) {
+	for (int a = 1; a < numberOfArms; a++) {
 		arms[a].start = arms[a - 1].end;
 		updateArm(a);
 	}
@@ -56,49 +52,10 @@ void Robot::rotateArm(int id, float angle)
 	for (int j = id; j < numberOfArms; j++) {
 		arms[j].start = rotMatrix.TransformPoint(arms[j].start);
 		arms[j].end = rotMatrix.TransformPoint(arms[j].end);
-		updateAngle(j);
+		calculateAngle(j);
 	}
 }
 
-void Robot::recursiveFollowing(D2D_POINT_2F cursor)
-{
-	FLOAT error;
-	D2D_POINT_2F base = getArmStart(0);
-	do {
-
-		error = 0;
-
-		// sweep from top down to settle into right position.
-		arms[numberOfArms - 1].end = cursor;
-		updateAngle(numberOfArms - 1);
-		updateArmReverse(numberOfArms - 1);
-		for (int a = numberOfArms - 2; a >= 0; a--) {
-			arms[a].end = arms[a + 1].start;
-			updateAngle(a);
-			updateArmReverse(a);
-		}
-
-		// go opposite way to correct overreach.
-		arms[0].start = base;
-		updateAngle(0);
-		updateArm(0);
-		for (int a = 1; a < numberOfArms - 1; a++) {
-			arms[a].start = arms[a - 1].end;
-			updateAngle(a);
-			updateArm(a);
-		}
-
-		// calculate error in distances between nodes
-		error += utils::calcLength2Points(base, arms[0].start);
-		for (int a = 1; a < numberOfArms - 1; a++) {
-			error += utils::calcLength2Points(arms[a].start, arms[a - 1].end);
-		}
-	} while (error > 0.1f);
-}
-
-void Robot::move()
-{
-}
 
 // angleOffset is used to calculate non-horizontal paths.
 void Robot::followHorizontalLine(float height, float velocity, float angleOffset)
@@ -122,12 +79,15 @@ void Robot::followHorizontalLine(float height, float velocity, float angleOffset
 	arms[1].angularVelocity = (velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
 	arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
 
-	arms[0].angle += arms[0].angularVelocity * DT;
-	arms[1].angle += arms[1].angularVelocity * DT;
+	float dAngle_0 = arms[0].angularVelocity * DT;
+	float dAngle_1 = arms[1].angularVelocity * DT;
+	rotateArm(0, dAngle_0);
+	rotateArm(1, dAngle_1 - dAngle_0);
+
 	validateRobot();
 }
 
-void Robot::followLineToDestination(D2D_POINT_2F cursor, float toolVelocity)
+void Robot::goStraightToCursor(D2D_POINT_2F cursor, float toolVelocity)
 {
 	float minError = 1.0f;
 
@@ -155,6 +115,42 @@ float Robot::getReach() {
 	return reach;
 }
 
+void Robot::recursiveFollowing(D2D_POINT_2F cursor)
+{
+	FLOAT error;
+	D2D_POINT_2F base = getArmStart(0);
+	do {
+
+		error = 0;
+
+		// sweep from top down to settle into right position.
+		arms[numberOfArms - 1].end = cursor;
+		calculateAngle(numberOfArms - 1);
+		updateArmReverse(numberOfArms - 1);
+		for (int a = numberOfArms - 2; a >= 0; a--) {
+			arms[a].end = arms[a + 1].start;
+			calculateAngle(a);
+			updateArmReverse(a);
+		}
+
+		// go opposite way to correct overreach.
+		arms[0].start = base;
+		calculateAngle(0);
+		updateArm(0);
+		for (int a = 1; a < numberOfArms - 1; a++) {
+			arms[a].start = arms[a - 1].end;
+			calculateAngle(a);
+			updateArm(a);
+		}
+
+		// calculate error in distances between nodes
+		error += utils::calcLength2Points(base, arms[0].start);
+		for (int a = 1; a < numberOfArms - 1; a++) {
+			error += utils::calcLength2Points(arms[a].start, arms[a - 1].end);
+		}
+	} while (error > 0.1f);
+}
+
 void Robot::updateArm(int id) {
 	float length = arms[id].length;
 	D2D_POINT_2F start = arms[id].start;
@@ -166,13 +162,13 @@ void Robot::updateArmReverse(int id) {
 	float length = getArmLength(id);
 	float angle = getArmAngle(id);
 	D2D_POINT_2F end = getArmEnd(id);
-	updateAngle(id);
+	calculateAngle(id);
 
 
 	arms[id].start = utils::pointExtend(end, angle + PI, length);
 }
 
-void Robot::updateAngle(int arm_id) {
+void Robot::calculateAngle(int arm_id) {
 	D2D_POINT_2F start = arms[arm_id].start;
 	D2D_POINT_2F end = arms[arm_id].end;
 
