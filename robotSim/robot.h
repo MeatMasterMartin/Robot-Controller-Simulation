@@ -10,9 +10,7 @@ class Robot
 private:
 
 	Arm arms[MAX_ARMS];
-
-	// for following line.
-	bool onMission = false;
+	bool onMission;
 
 public:
 
@@ -24,62 +22,34 @@ public:
 	Robot();
 	~Robot();
 	void validateRobot();
-	void followHorizontalLine(float height, float velocity, float angleOffset);
+	void followLineConstantVelocity(float height, float velocity, float angleOffset);
 	void goStraightToCursor(D2D_POINT_2F cursor, float toolVelocity);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
-	void calculateAngle(int arm_id);
+	void updateAngle(int arm_id);
 	void updateArm(int id);
 	void updateArmReverse(int id);
+	float calculateJointStress(int id);
+	float calculateMaxJointStress();
+	void calculateTorqueColor(int id, D2D1_COLOR_F* pColor);
+
+	// getters and setter.
+
 	float getReach();
-
-	// GETTERS
-
-	float getArmLength(int id) {
-		return arms[id].length;
-	}
-
-	D2D_POINT_2F getArmStart(int id) {
-		return arms[id].start;
-	}
-
-	D2D_POINT_2F getArmEnd(int id) {
-		return arms[id].end;
-	}
-
-	float getArmAngle(int id) {
-		return arms[id].angle;
-	}
-
-	float getArmWeight(int id) {
-		return arms[id].weight;
-	}
-
-	float getArmAngularVelocity(int id) {
-		return arms[id].angularVelocity;
-	}
+	float getArmLength(int id);
+	D2D_POINT_2F getArmStart(int id);
+	D2D_POINT_2F getArmEnd(int id);
+	float getArmAngle(int id);
+	float getArmWeight(int id);
+	float getArmAngularVelocity(int id);
 
 	// SETTERS
 
-	void setArmAngle(int id, float newAngle) {
-		arms[id].angle = newAngle;
-	}
-
-	void setArmStart(int id, D2D_POINT_2F start) {
-		arms[id].start = start;
-	}
-
-	void setArmEnd(int id, D2D_POINT_2F end) {
-		arms[id].end = end;
-	}
-
-	void setArmAngularVelocity(int id, float angularVelocity) {
-		arms[id].angularVelocity = angularVelocity;
-	}
-
-	void setMissionStatus(bool status) {
-		onMission = status;
-	}
+	void setArmAngle(int id, float newAngle);
+	void setArmStart(int id, D2D_POINT_2F start);
+	void setArmEnd(int id, D2D_POINT_2F end);
+	void setArmAngularVelocity(int id, float angularVelocity);
+	void setMissionStatus(bool status);
 };
 
 

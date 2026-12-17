@@ -47,16 +47,13 @@ private:
     ID2D1PathGeometry* m_pObjectGeometry;
     ID2D1SolidColorBrush* m_pRedBrush;
     ID2D1SolidColorBrush* m_pYellowBrush;
+    ID2D1SolidColorBrush* m_pJointBrush;
+    D2D1_COLOR_F m_clr;
     DWM_TIMING_INFO m_DwmTimingInfo;
     D2D1_POINT_2F m_cursor;
     D2D1_ELLIPSE m_rangeVisualizer;
     ID2D1StrokeStyle* m_pRangeStrokeStyle;
 	Robot* m_pRobot;
     Robot* m_pGhostRobot;
-    
-    // physical constants
-	float dt = 0.1f;
-	float g = 9.8f;
-
 };
 

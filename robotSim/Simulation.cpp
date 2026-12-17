@@ -193,21 +193,36 @@ HRESULT Simulation::OnRender() {
 		m_pRT->BeginDraw();
 
 		m_pRT->Clear(D2D1::ColorF(D2D1::ColorF::White));
-		m_pRobot->validateRobot();
-		m_pGhostRobot->validateRobot();
 
+		// Draw robot.
 		for (int a = 0; a < m_pRobot->numberOfArms; a++) {
-			//m_pRT->DrawLine(m_GhostRobot.getArmStart(a), m_GhostRobot.getArmEnd(a), m_pYellowBrush, 10.0f - 2 * a);
 			m_pRT->DrawLine(m_pRobot->getArmStart(a), m_pRobot->getArmEnd(a), m_pRedBrush, 10.0f - 2 * a);
 		}
 
-		m_rangeVisualizer.point = m_pRobot->getArmStart(0);
+		// Draw joints with loads.
+		for (int a = 0; a < m_pRobot->numberOfArms; a++) {
 
+			m_pRobot->calculateTorqueColor(a, &m_clr);
+
+			m_pRT->CreateSolidColorBrush(
+				m_clr,
+				&m_pJointBrush
+			);
+
+			m_pRT->FillEllipse(
+				D2D1::Ellipse(m_pRobot->getArmStart(a), 10.0f, 10.0f),
+				m_pJointBrush
+			);
+		}
+
+		// Draw range visualizer.
+		m_rangeVisualizer.point = m_pRobot->getArmStart(0);
 		m_pRT->DrawEllipse(&m_rangeVisualizer, m_pRedBrush, 3.0f, m_pRangeStrokeStyle);
 
+		// Draw cursor.
 		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(m_cursor, 5, 5);
-
 		m_pRT->DrawEllipse(cursorEllipse, m_pRedBrush);
+
 
 		hr = m_pRT->EndDraw();
 
