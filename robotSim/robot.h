@@ -23,7 +23,8 @@ public:
 	~Robot();
 	void validateRobot();
 	void followLineConstantVelocity(float height, float velocity, float angleOffset);
-	void goStraightToCursor(D2D_POINT_2F cursor, float toolVelocity);
+	void moveWristStraightToCursor(D2D_POINT_2F cursor, float toolVelocity);
+	void rotateToolAroundCursor(D2D_POINT_2F cursor, float toolAngularVelocity);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
 	void updateAngle(int arm_id);

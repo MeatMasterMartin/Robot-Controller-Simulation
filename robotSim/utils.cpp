@@ -18,3 +18,8 @@ D2D_POINT_2F utils::pointExtend(D2D_POINT_2F point, float angle, float length)
     newPoint.y += sinf(angle) * length;
     return newPoint;
 }
+
+float utils::getLengthToPath(float angle, D2D_POINT_2F base, D2D_POINT_2F target)
+{
+    return sinf(angle) * (cosf(angle) * ((target.y - base.y) / sinf(angle)) - (target.x - base.x));
+}

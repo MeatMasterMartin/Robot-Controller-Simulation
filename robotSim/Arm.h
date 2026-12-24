@@ -14,7 +14,7 @@ public:
 	float length;
 	float weight;
 	float angle;
-	float angularVelocity;
+	float relativeAngularVelocity;
 	D2D_POINT_2F start;
 	D2D_POINT_2F end;
 
@@ -22,7 +22,7 @@ public:
 		length(length),
 		weight(weight),
 		angle(start_angle),
-		angularVelocity(0),
+		relativeAngularVelocity(0),
 		start(D2D_POINT_2F{ 0,0 }),
 		end(D2D_POINT_2F{ 0,0 })
 	{
@@ -32,7 +32,7 @@ public:
 		length(oldArm.length),
 		weight(oldArm.weight),
 		angle(oldArm.angle),
-		angularVelocity(oldArm.angularVelocity),
+		relativeAngularVelocity(oldArm.relativeAngularVelocity),
 		start(oldArm.start),
 		end(oldArm.end)
 	{
@@ -41,7 +41,7 @@ public:
 	Arm() : length(0),
 		weight(0),
 		angle(0),
-		angularVelocity(0),
+		relativeAngularVelocity(0),
 		start(D2D_POINT_2F{ 0,0 }),
 		end(D2D_POINT_2F{ 0,0 })
 	{

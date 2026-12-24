@@ -54,6 +54,5 @@ private:
     D2D1_ELLIPSE m_rangeVisualizer;
     ID2D1StrokeStyle* m_pRangeStrokeStyle;
 	Robot* m_pRobot;
-    Robot* m_pGhostRobot;
 };
 

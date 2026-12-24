@@ -58,14 +58,12 @@ void Robot::rotateArm(int id, float angle)
 }
 
 
-// Calculates the angular velocities in each joint based on their angles, to translate the "tool" in a straight
+// Calculates the angular velocities in each joint based on their angles, to translate the "wrist" in a straight
 // line with a constant velocity.
-void Robot::followLineConstantVelocity(float height, float velocity, float angleOffset)
+void Robot::followLineConstantVelocity(float height, float wristVelocity, float angleOffset)
 {
 
 	height = -height;
-	//start with 2 arms to follow a point
-	assert(numberOfArms == 2);
 
 	float l_0 = arms[0].length;
 	float l_1 = arms[1].length;
@@ -74,15 +72,11 @@ void Robot::followLineConstantVelocity(float height, float velocity, float angle
 	float a_0 = arms[0].angle + angleOffset;
 	float a_1 = arms[1].angle + angleOffset;
 
+	arms[1].relativeAngularVelocity = (wristVelocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
+	arms[0].relativeAngularVelocity = -arms[1].relativeAngularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
 
-	D2D1_POINT_2F base = arms[0].start;
-	D2D1_POINT_2F toolPos = arms[1].end;
-
-	arms[1].angularVelocity = (velocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
-	arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
-
-	float dAngle_0 = arms[0].angularVelocity * DT;
-	float dAngle_1 = arms[1].angularVelocity * DT;
+	float dAngle_0 = arms[0].relativeAngularVelocity * DT;
+	float dAngle_1 = arms[1].relativeAngularVelocity * DT;
 	rotateArm(0, dAngle_0);
 	rotateArm(1, dAngle_1 - dAngle_0);
 
@@ -90,23 +84,47 @@ void Robot::followLineConstantVelocity(float height, float velocity, float angle
 }
 
 // Dispatches followLineConstantVelocity() towards the cursor.
-void Robot::goStraightToCursor(D2D_POINT_2F cursor, float toolVelocity)
+void Robot::moveWristStraightToCursor(D2D_POINT_2F cursor, float wristVelocity)
 {
 	float minError = 1.0f;
 
-	D2D_POINT_2F toolPos = arms[numberOfArms - 1].end;
+	D2D_POINT_2F wristPos = arms[1].end;
 	D2D_POINT_2F base = arms[0].start;
-	float angle = atan2f(cursor.y - toolPos.y, cursor.x - toolPos.x);
+	float angle = atan2f(cursor.y - wristPos.y, cursor.x - wristPos.x);
 
 	// lengthToPath is the shortest distance from the base of the robot to the path the tool is following.
-	float lengthToPath = sinf(angle) * (cosf(angle) * ((toolPos.y - base.y) / sinf(angle)) - (toolPos.x - base.x));
+	//float lengthToPath = sinf(angle) * (cosf(angle) * ((wristPos.y - base.y) / sinf(angle)) - (wristPos.x - base.x));
+	float lengthToPath = utils::getLengthToPath(angle, base, wristPos);
 	float angleOffset = PI - angle;
-	if (utils::calcLength2Points(cursor, toolPos) > minError) {
-		followLineConstantVelocity(lengthToPath, toolVelocity, angleOffset);
+	if (utils::calcLength2Points(cursor, wristPos) > minError) {
+		followLineConstantVelocity(lengthToPath, wristVelocity, angleOffset);
 	}
 	else {
 		onMission = false;
 	}
+}
+
+void Robot::rotateToolAroundCursor(D2D_POINT_2F cursor, float toolAngularVelocity)
+{
+	D2D_POINT_2F toolTip = arms[2].end;
+	D2D_POINT_2F wristPos = arms[1].end;
+	D2D_POINT_2F base = arms[0].start;
+	// Use moveWristStraightToCursor function to move the wrist in a circle.
+	float angleToPoint = atan2f(toolTip.y - wristPos.y, toolTip.x - wristPos.x);
+	float toolAngleDiff = toolAngularVelocity * DT;
+	float wristTravelDist = arms[numberOfArms - 1].length * cosf((PI - toolAngleDiff) / 2.0f) * 2.0f;
+	float wristVel = wristTravelDist / DT;
+	float wristVelAngleAdjust = (toolAngleDiff / 2.0f) * copysignf(1.0f, toolAngularVelocity);
+	float wristVelAngle = -angleToPoint - copysignf(1.0f, toolAngularVelocity) * PI / 2.0f;
+
+	float dAngle_0 = arms[0].relativeAngularVelocity * DT;
+	float dAngle_1 = arms[1].relativeAngularVelocity * DT;
+	rotateArm(numberOfArms - 1, - dAngle_1 - toolAngleDiff);
+
+	followLineConstantVelocity(
+		utils::getLengthToPath(wristVelAngle, base, wristPos),
+		wristVel,
+		wristVelAngle);
 }
 
 
@@ -221,7 +239,8 @@ void Robot::updateAngle(int arm_id) {
 
 float Robot::getReach() {
 	float reach = 0;
-	for (int a = 0; a < numberOfArms; a++) {
+	// return the reach of the "wrist"
+	for (int a = 0; a < 2; a++) {
 		reach += arms[a].length;
 	}
 	return reach;
@@ -248,7 +267,7 @@ float Robot::getArmWeight(int id) {
 }
 
 float Robot::getArmAngularVelocity(int id) {
-	return arms[id].angularVelocity;
+	return arms[id].relativeAngularVelocity;
 }
 
 // SETTERS
@@ -266,7 +285,7 @@ void Robot::setArmEnd(int id, D2D_POINT_2F end) {
 }
 
 void Robot::setArmAngularVelocity(int id, float angularVelocity) {
-	arms[id].angularVelocity = angularVelocity;
+	arms[id].relativeAngularVelocity = angularVelocity;
 }
 
 void Robot::setMissionStatus(bool status) {

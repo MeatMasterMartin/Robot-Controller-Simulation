@@ -15,10 +15,8 @@ Simulation::Simulation() :
 	m_pRangeStrokeStyle(NULL),
 	m_cursor{ NULL, NULL }
 {
-	float lengths[MAX_ARMS] = { 100, 100, 85, 20 };
-	m_pRobot = new Robot(2, lengths);
-	m_pRobot->setArmAngle(0, -9.0f * PI / 10.0f); // initialize for following line.
-	m_pGhostRobot = m_pRobot;
+	float lengths[MAX_ARMS] = { 100, 100, 40, 20 };
+	m_pRobot = new Robot(3, lengths);
 	m_rangeVisualizer = D2D1::Ellipse(m_pRobot->getArmStart(0), m_pRobot->getReach(), m_pRobot->getReach());
 }
 
@@ -168,9 +166,7 @@ HRESULT Simulation::CreateDeviceResources()
 
 			// Place the robot on these coordinates.
 			m_pRobot->setArmStart(0, D2D1::Point2F(rc.right / 2, rc.bottom / 2));
-			m_pGhostRobot->setArmStart(0, m_pRobot->getArmStart(0));
 			m_pRobot->validateRobot();
-			m_pGhostRobot->validateRobot();
 			m_cursor = m_pRobot->getArmEnd(m_pRobot->numberOfArms - 1);
 		}
 	}
@@ -257,9 +253,7 @@ void Simulation::OnResize(UINT width, UINT height)
 		m_pRT->Resize(size);
 
 		m_pRobot->setArmStart(0, D2D1::Point2F(width / 2, height / 2));
-		m_pGhostRobot->setArmStart(0, D2D1::Point2F(width / 2, height / 2));
 		m_pRobot->updateArm(0);
-		m_pGhostRobot->updateArm(0);
 	}
 }
 
@@ -331,9 +325,12 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				PAINTSTRUCT ps;
 				BeginPaint(hWnd, &ps);
 
+				/*
 				if (pSimulation->m_pRobot->getReach() > utils::calcLength2Points(pSimulation->m_pRobot->getArmStart(0), pSimulation->m_cursor)) {
-					pSimulation->m_pRobot->goStraightToCursor(pSimulation->m_cursor, 1000.0f);
+					pSimulation->m_pRobot->moveWristStraightToCursor(pSimulation->m_cursor, 1000.0f);
 				}
+				*/
+				pSimulation->m_pRobot->rotateToolAroundCursor(pSimulation->m_cursor, -50.0f);
 
 				pSimulation->OnRender();
 				EndPaint(hWnd, &ps);
