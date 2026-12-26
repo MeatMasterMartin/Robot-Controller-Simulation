@@ -1,11 +1,16 @@
 #pragma once
 #include "robot.h"
 #include "robotSim.h"
+#include <string>
+#include <sstream>
+#include <strsafe.h>
 
 #ifndef HINST_THISCOMPONENT
 EXTERN_C IMAGE_DOS_HEADER __ImageBase;
 #define HINST_THISCOMPONENT ((HINSTANCE)&__ImageBase)
 #endif
+
+#define DEBUG
 
 
 // The physical simulation of the robot sim. Robot controller operates within the simulation.
@@ -42,6 +47,8 @@ private:
 private:
     HWND m_hwnd;
     ID2D1Factory* m_pD2DFactory;
+    IDWriteFactory* m_pDWriteFactory;
+    IDWriteTextFormat* m_pTextFormat;
     ID2D1HwndRenderTarget* m_pRT;
     ID2D1PathGeometry* m_pPathGeometry;
     ID2D1PathGeometry* m_pObjectGeometry;

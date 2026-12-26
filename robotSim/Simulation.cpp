@@ -108,24 +108,61 @@ HRESULT Simulation::Initialize()
 
 HRESULT Simulation::CreateDeviceIndependentResources() {
 
+	static const WCHAR msc_fontName[] = L"Terminal";
+	static const FLOAT msc_fontSize = 25;
+
 	HRESULT hr = D2D1CreateFactory(
 		D2D1_FACTORY_TYPE_SINGLE_THREADED,
 		&m_pD2DFactory
 	);
 
-	m_pD2DFactory->CreateStrokeStyle(
-		D2D1::StrokeStyleProperties(
-			D2D1_CAP_STYLE_FLAT,
-			D2D1_CAP_STYLE_FLAT,
-			D2D1_CAP_STYLE_FLAT,
-			D2D1_LINE_JOIN_MITER,
-			10.0f,
-			D2D1_DASH_STYLE_DASH,
-			0.0f),
-		NULL,
-		0,
-		&m_pRangeStrokeStyle
-	);
+	if (SUCCEEDED(hr)) {
+		hr = m_pD2DFactory->CreateStrokeStyle(
+			D2D1::StrokeStyleProperties(
+				D2D1_CAP_STYLE_FLAT,
+				D2D1_CAP_STYLE_FLAT,
+				D2D1_CAP_STYLE_FLAT,
+				D2D1_LINE_JOIN_MITER,
+				10.0f,
+				D2D1_DASH_STYLE_DASH,
+				0.0f),
+			NULL,
+			0,
+			&m_pRangeStrokeStyle
+		);
+	}
+
+	// Used to display debug info.
+	if (SUCCEEDED(hr)) {
+		hr = DWriteCreateFactory(
+			DWRITE_FACTORY_TYPE_SHARED,
+			__uuidof(m_pDWriteFactory),
+			reinterpret_cast<IUnknown**>(&m_pDWriteFactory)
+		);
+	}
+
+	if (SUCCEEDED(hr))
+	{
+		// Create a DirectWrite text format object.
+		hr = m_pDWriteFactory->CreateTextFormat(
+			msc_fontName,
+			NULL,
+			DWRITE_FONT_WEIGHT_NORMAL,
+			DWRITE_FONT_STYLE_NORMAL,
+			DWRITE_FONT_STRETCH_NORMAL,
+			msc_fontSize,
+			L"", //locale
+			&m_pTextFormat
+		);
+	}
+
+	if (SUCCEEDED(hr))
+	{
+		// Center the text horizontally and vertically.
+		m_pTextFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+
+		m_pTextFormat->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
+	}
 
 	return hr;
 }
@@ -219,6 +256,29 @@ HRESULT Simulation::OnRender() {
 		D2D1_ELLIPSE cursorEllipse = D2D1::Ellipse(m_cursor, 5, 5);
 		m_pRT->DrawEllipse(cursorEllipse, m_pRedBrush);
 
+		// If debug, display information.
+#ifdef DEBUG
+
+		float error = utils::calcLength2Points(m_cursor, m_pRobot->getArmEnd(m_pRobot->numberOfArms - 1));
+		
+		int const arraysize = 20;
+		TCHAR pszDest[arraysize] = { 0 };
+		size_t cbDest = arraysize * sizeof(TCHAR);
+
+		LPCTSTR pszFormat = TEXT("%s %.3f");
+		const WCHAR* pszTxt = L"dist: ";
+
+		HRESULT hr = StringCbPrintfW(pszDest, cbDest, pszFormat, pszTxt, error);
+
+		m_pRT->DrawText(
+			pszDest,
+			ARRAYSIZE(pszDest) - 1,
+			m_pTextFormat,
+			D2D1::RectF(0, 0, m_pRT->GetSize().width, m_pRT->GetSize().height),
+			m_pRedBrush
+		);
+
+#endif
 
 		hr = m_pRT->EndDraw();
 
@@ -331,8 +391,9 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				}
 				*/
 				pSimulation->m_pRobot->rotateToolAroundCursor(pSimulation->m_cursor, -50.0f);
-
+				
 				pSimulation->OnRender();
+
 				EndPaint(hWnd, &ps);
 			}
 			result = 0;

@@ -9,6 +9,7 @@
 #include "resource.h"
 #include "d2d1.h"
 #pragma comment(lib, "d2d1.lib")
+#pragma comment(lib, "dwrite.lib")
 // Windows Header Files:
 #include <windows.h>
 #include <windowsx.h>
