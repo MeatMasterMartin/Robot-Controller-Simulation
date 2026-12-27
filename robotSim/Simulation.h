@@ -55,6 +55,7 @@ private:
     ID2D1PathGeometry* m_pObjectGeometry;
     ID2D1SolidColorBrush* m_pRedBrush;
     ID2D1SolidColorBrush* m_pYellowBrush;
+    ID2D1SolidColorBrush* m_pBlackBrush;
     ID2D1SolidColorBrush* m_pJointBrush;
     D2D1_COLOR_F m_clr;
     DWM_TIMING_INFO m_DwmTimingInfo;

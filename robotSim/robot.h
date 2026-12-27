@@ -15,6 +15,7 @@ private:
 	D2D_POINT_2F target;
 	D2D_POINT_2F relHomePos;
 	D2D_POINT_2F homePos;
+	float toolStartAngle;
 
 public:
 
@@ -28,8 +29,8 @@ public:
 	void run();
 	void home();
 	void validateRobot();
-	void followLineConstantVelocity(float height, float velocity, float angleOffset, bool tool);
-	void moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, float toolAngleOffset, float toolRadiusOffset, bool tool);
+	void followLineConstantVelocity(float height, float velocity, float angleOffset, bool toolFocus);
+	void moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, bool toolFocus);
 	void moveToolStraightToTarget(D2D_POINT_2F target, float toolVelocity);
 	void rotateTool(float toolAngularVelocity);
 	void rotateArm(int id, float angle);
@@ -51,6 +52,8 @@ public:
 	float getArmWeight(int id);
 	float getArmAngularVelocity(int id);
 	D2D_POINT_2F getHome();
+	bool isToHome();
+	bool isOnMission();
 
 	// SETTERS
 

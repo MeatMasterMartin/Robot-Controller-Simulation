@@ -109,7 +109,7 @@ HRESULT Simulation::Initialize()
 HRESULT Simulation::CreateDeviceIndependentResources() {
 
 	static const WCHAR msc_fontName[] = L"Terminal";
-	static const FLOAT msc_fontSize = 25;
+	static const FLOAT msc_fontSize = 15;
 
 	HRESULT hr = D2D1CreateFactory(
 		D2D1_FACTORY_TYPE_SINGLE_THREADED,
@@ -201,6 +201,11 @@ HRESULT Simulation::CreateDeviceResources()
 				&m_pYellowBrush
 			);
 
+			m_pRT->CreateSolidColorBrush(
+				D2D1::ColorF(D2D1::ColorF::Black),
+				&m_pBlackBrush
+			);
+
 			// Place the robot on these coordinates.
 			m_pRobot->setArmStart(0, D2D1::Point2F(rc.right / 2, rc.bottom / 2));
 			m_pRobot->validateRobot();
@@ -261,21 +266,21 @@ HRESULT Simulation::OnRender() {
 
 		float error = utils::calcLength2Points(m_cursor, m_pRobot->getArmEnd(m_pRobot->numberOfArms - 1));
 
-		int const arraysize = 20;
+		int const arraysize = 50;
 		TCHAR pszDest[arraysize] = { 0 };
 		size_t cbDest = arraysize * sizeof(TCHAR);
 
-		LPCTSTR pszFormat = TEXT("%s %.3f");
-		const WCHAR* pszTxt = L"dist: ";
+		LPCTSTR pszFormat = TEXT("%s %07.3f %s %s");
+		const WCHAR* pszTxt = L"dist/toHome/onMission: ";
 
-		HRESULT hr = StringCbPrintfW(pszDest, cbDest, pszFormat, pszTxt, error);
+		HRESULT hr = StringCbPrintfW(pszDest, cbDest, pszFormat, pszTxt, error, m_pRobot->isToHome() ? L"true" : L"false", m_pRobot->isOnMission() ? L"true" : L"false");
 
 		m_pRT->DrawText(
 			pszDest,
 			ARRAYSIZE(pszDest) - 1,
 			m_pTextFormat,
 			D2D1::RectF(0, 0, m_pRT->GetSize().width, m_pRT->GetSize().height),
-			m_pRedBrush
+			m_pBlackBrush
 		);
 
 #endif

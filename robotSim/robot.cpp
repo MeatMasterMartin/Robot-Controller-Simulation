@@ -19,6 +19,8 @@ Robot::Robot(int arms, float lengths[MAX_ARMS]) :
 		this->arms[p] = Arm(lengths[p], 10.0f, angle);
 	}
 
+	toolStartAngle = this->arms[numberOfArms - 1].angle;
+
 	validateRobot();
 	this->relHomePos = D2D1::Point2F(
 		this->arms[numberOfArms - 1].end.x - this->arms[0].start.x,
@@ -27,9 +29,9 @@ Robot::Robot(int arms, float lengths[MAX_ARMS]) :
 	this->homePos = this->relHomePos;
 }
 
-Robot::Robot(Robot const& oldRobot) : 
-	onMission(oldRobot.onMission), 
-	numberOfArms(oldRobot.numberOfArms), 
+Robot::Robot(Robot const& oldRobot) :
+	onMission(oldRobot.onMission),
+	numberOfArms(oldRobot.numberOfArms),
 	toHome(oldRobot.toHome),
 	target(oldRobot.target)
 {
@@ -38,7 +40,7 @@ Robot::Robot(Robot const& oldRobot) :
 	}
 }
 
-Robot::Robot() : numberOfArms(2), onMission(false), toHome(false), target({0,0})
+Robot::Robot() : numberOfArms(2), onMission(false), toHome(false), target({ 0,0 })
 {
 }
 
@@ -48,22 +50,46 @@ Robot::~Robot()
 
 void Robot::run()
 {
+	if (utils::calcLength2Points(this->target, arms[0].start) > getReach()) {
+		toHome = true;
+	}
+
 	if (toHome) {
-		moveWristStraightToTarget(target, 500.0f, 0, 0, false);
+		home();
 		return;
 	}
 
 	if (onMission) {
-		moveWristStraightToTarget(target, 5000.0f, 0, 0, false);
+		moveToolStraightToTarget(target, 5000.0f);
 	}
 	else {
-		rotateTool(100.0f);
+		rotateTool(10.0f);
 	}
 }
 
 void Robot::home()
 {
-	
+	float minAngleError = 0.01f;
+
+	// move tool joint to position.
+	D2D_POINT_2F absHomePos = D2D1::Point2F(arms[0].start.x + homePos.x, arms[0].start.y + homePos.y);
+	target = absHomePos;
+	if (onMission && toHome) {
+		moveToolStraightToTarget(absHomePos, 2000.0f);
+		return;
+	}
+
+	// rotate tool to home position.
+	updateAngle(numberOfArms - 1);
+	float angleDiff = toolStartAngle - arms[numberOfArms - 1].angle;
+	if (fabsf(angleDiff) > minAngleError) {
+
+		float dir = -copysignf(1.0f, angleDiff);
+
+		rotateTool(dir * 100.0f);
+		return;
+	}
+	toHome = false;
 }
 
 // Upholds model invariant. Arms are readjusted to start where its' parents end.
@@ -91,16 +117,16 @@ void Robot::rotateArm(int id, float angle)
 
 // Calculates the angular velocities in each joint based on their angles, to translate the "wrist" in a straight
 // line with a constant velocity.
-void Robot::followLineConstantVelocity(float height, float wristVelocity, float angleOffset, bool tool)
+void Robot::followLineConstantVelocity(float height, float wristVelocity, float angleOffset, bool toolFocus)
 {
-
+	// TODO: code a way to make different sections of the robot use this function to coordinate movements.
 	height = -height;
 
 	float l_0 = arms[0].length;
-	float l_1 = 0;
 	float a_0 = arms[0].angle + angleOffset;
+	float l_1 = 0;
 	float a_1 = 0;
-	if (!tool) {
+	if (!toolFocus) {
 		l_1 = arms[1].length;
 		a_1 = arms[1].angle + angleOffset;
 	}
@@ -113,7 +139,7 @@ void Robot::followLineConstantVelocity(float height, float wristVelocity, float 
 	}
 	assert(fabsf(height) <= (l_0 + l_1));
 
-
+	// equations dictating what angular velocities the joints should have at each position.
 	arms[1].angularVelocity = (wristVelocity / (l_1 * (sinf(a_1) - tanf(a_0) * cosf(a_1))));
 	arms[0].angularVelocity = -arms[1].angularVelocity * ((l_1 * cosf(a_1)) / (l_0 * cosf(a_0)));
 
@@ -126,11 +152,18 @@ void Robot::followLineConstantVelocity(float height, float wristVelocity, float 
 }
 
 // Dispatches followLineConstantVelocity() towards the cursor.
-void Robot::moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, float toolAngleOffset, float toolRadiusOffset, bool tool)
+void Robot::moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, bool toolFocus)
 {
 	float minError = 1.0f;
 
-	D2D_POINT_2F focus = utils::pointExtend(arms[1].end, toolAngleOffset, toolRadiusOffset);
+	D2D_POINT_2F focus;
+	if (toolFocus) {
+		focus = arms[numberOfArms - 1].end;
+	}
+	else {
+		focus = arms[1].end;
+	}
+
 	D2D_POINT_2F base = arms[0].start;
 	float angle = atan2f(target.y - focus.y, target.x - focus.x);
 
@@ -138,7 +171,7 @@ void Robot::moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, 
 	float lengthToPath = utils::getLengthToPath(angle, base, focus);
 	float angleOffset = PI - angle;
 	if (utils::calcLength2Points(target, focus) > minError) {
-		followLineConstantVelocity(lengthToPath, wristVelocity, angleOffset, tool);
+		followLineConstantVelocity(lengthToPath, wristVelocity, angleOffset, toolFocus);
 	}
 	else {
 		onMission = false;
@@ -147,9 +180,7 @@ void Robot::moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, 
 
 void Robot::moveToolStraightToTarget(D2D_POINT_2F target, float toolVelocity)
 {
-	Arm finger = arms[numberOfArms - 1];
-	//TODO: determine how tool should rotate.
-	moveWristStraightToTarget(target, toolVelocity, finger.angle, finger.length, true);
+	moveWristStraightToTarget(target, toolVelocity, true);
 }
 
 void Robot::rotateTool(float toolAngularVelocity)
@@ -170,7 +201,7 @@ void Robot::rotateTool(float toolAngularVelocity)
 
 	float dAngle_0 = arms[0].angularVelocity * DT;
 	float dAngle_1 = arms[1].angularVelocity * DT;
-	rotateArm(numberOfArms - 1, - dAngle_1 - toolAngleDiff);
+	rotateArm(numberOfArms - 1, -dAngle_1 - toolAngleDiff);
 
 	followLineConstantVelocity(
 		utils::getLengthToPath(wristVelAngle, base, wristPos),
@@ -325,6 +356,16 @@ float Robot::getArmAngularVelocity(int id) {
 D2D_POINT_2F Robot::getHome()
 {
 	return relHomePos;
+}
+
+bool Robot::isToHome()
+{
+	return toHome;
+}
+
+bool Robot::isOnMission()
+{
+	return onMission;
 }
 
 // SETTERS
