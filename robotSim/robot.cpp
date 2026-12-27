@@ -49,15 +49,15 @@ Robot::~Robot()
 void Robot::run()
 {
 	if (toHome) {
-		moveToolStraightToTarget(target, 500.0f);
+		moveWristStraightToTarget(target, 500.0f, 0, 0, false);
 		return;
 	}
 
 	if (onMission) {
-		moveToolStraightToTarget(target, 5000.0f);
+		moveWristStraightToTarget(target, 5000.0f, 0, 0, false);
 	}
 	else {
-		rotateTool(10.0f);
+		rotateTool(100.0f);
 	}
 }
 
@@ -107,8 +107,8 @@ void Robot::followLineConstantVelocity(float height, float wristVelocity, float 
 	else {
 		l_1 = utils::calcLength2Points(arms[1].start, arms[numberOfArms - 1].end);
 		a_1 = atan2f(
-			arms[numberOfArms - 1].end.x - arms[1].start.x,
-			arms[numberOfArms - 1].end.y - arms[1].start.y
+			arms[numberOfArms - 1].end.y - arms[1].start.y,
+			arms[numberOfArms - 1].end.x - arms[1].start.x
 		) + angleOffset;
 	}
 	assert(fabsf(height) <= (l_0 + l_1));
@@ -135,7 +135,6 @@ void Robot::moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, 
 	float angle = atan2f(target.y - focus.y, target.x - focus.x);
 
 	// lengthToPath is the shortest distance from the base of the robot to the path the tool is following.
-	//float lengthToPath = sinf(angle) * (cosf(angle) * ((focus.y - base.y) / sinf(angle)) - (focus.x - base.x));
 	float lengthToPath = utils::getLengthToPath(angle, base, focus);
 	float angleOffset = PI - angle;
 	if (utils::calcLength2Points(target, focus) > minError) {
@@ -149,24 +148,25 @@ void Robot::moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, 
 void Robot::moveToolStraightToTarget(D2D_POINT_2F target, float toolVelocity)
 {
 	Arm finger = arms[numberOfArms - 1];
-	rotateTool(5.0f);
+	//TODO: determine how tool should rotate.
 	moveWristStraightToTarget(target, toolVelocity, finger.angle, finger.length, true);
 }
 
 void Robot::rotateTool(float toolAngularVelocity)
 {
-	D2D_POINT_2F toolTip = arms[2].end;
+	D2D_POINT_2F toolTip = arms[numberOfArms - 1].end;
 	D2D_POINT_2F wristPos = arms[1].end;
 	D2D_POINT_2F base = arms[0].start;
+	float sign = copysignf(1.0f, toolAngularVelocity);
 
 	// Use moveWristStraightToCursor function to move the wrist in a circle.
 	float angleToPoint = atan2f(toolTip.y - wristPos.y, toolTip.x - wristPos.x);
 	float toolAngleDiff = toolAngularVelocity * DT;
 	float wristTravelDist = arms[numberOfArms - 1].length * cosf((PI - toolAngleDiff) / 2.0f) * 2.0f;
-	float wristVel = wristTravelDist / DT;
+	float wristVel = -sign * wristTravelDist / DT;
 	// TODO: wrist adjust must be adjusted.
-	float wristVelAngleAdjust = (toolAngleDiff / 2.0f) * copysignf(1.0f, toolAngularVelocity);
-	float wristVelAngle = -angleToPoint - copysignf(1.0f, toolAngularVelocity) * PI / 2.0f;
+	//float wristVelAngleAdjust = sign * (toolAngleDiff / 2.0f);
+	float wristVelAngle = -angleToPoint - sign * (PI / 2.0f);
 
 	float dAngle_0 = arms[0].angularVelocity * DT;
 	float dAngle_1 = arms[1].angularVelocity * DT;
