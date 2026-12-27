@@ -10,6 +10,7 @@ EXTERN_C IMAGE_DOS_HEADER __ImageBase;
 #define HINST_THISCOMPONENT ((HINSTANCE)&__ImageBase)
 #endif
 
+// comment this out to disable debug information.
 #define DEBUG
 
 

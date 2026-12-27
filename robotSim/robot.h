@@ -11,6 +11,10 @@ private:
 
 	Arm arms[MAX_ARMS];
 	bool onMission;
+	bool toHome;
+	D2D_POINT_2F target;
+	D2D_POINT_2F relHomePos;
+	D2D_POINT_2F homePos;
 
 public:
 
@@ -21,10 +25,13 @@ public:
 	Robot(Robot const& oldRobot);
 	Robot();
 	~Robot();
+	void run();
+	void home();
 	void validateRobot();
-	void followLineConstantVelocity(float height, float velocity, float angleOffset);
-	void moveWristStraightToCursor(D2D_POINT_2F cursor, float toolVelocity);
-	void rotateToolAroundCursor(D2D_POINT_2F cursor, float toolAngularVelocity);
+	void followLineConstantVelocity(float height, float velocity, float angleOffset, bool tool);
+	void moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, float toolAngleOffset, float toolRadiusOffset, bool tool);
+	void moveToolStraightToTarget(D2D_POINT_2F target, float toolVelocity);
+	void rotateTool(float toolAngularVelocity);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
 	void updateAngle(int arm_id);
@@ -43,6 +50,7 @@ public:
 	float getArmAngle(int id);
 	float getArmWeight(int id);
 	float getArmAngularVelocity(int id);
+	D2D_POINT_2F getHome();
 
 	// SETTERS
 
@@ -51,6 +59,8 @@ public:
 	void setArmEnd(int id, D2D_POINT_2F end);
 	void setArmAngularVelocity(int id, float angularVelocity);
 	void setMissionStatus(bool status);
+	void setTarget(D2D_POINT_2F target);
+	void setHome(D2D_POINT_2F homePos);
 };
 
 

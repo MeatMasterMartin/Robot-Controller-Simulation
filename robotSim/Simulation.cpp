@@ -260,7 +260,7 @@ HRESULT Simulation::OnRender() {
 #ifdef DEBUG
 
 		float error = utils::calcLength2Points(m_cursor, m_pRobot->getArmEnd(m_pRobot->numberOfArms - 1));
-		
+
 		int const arraysize = 20;
 		TCHAR pszDest[arraysize] = { 0 };
 		size_t cbDest = arraysize * sizeof(TCHAR);
@@ -314,6 +314,13 @@ void Simulation::OnResize(UINT width, UINT height)
 
 		m_pRobot->setArmStart(0, D2D1::Point2F(width / 2, height / 2));
 		m_pRobot->updateArm(0);
+
+		m_pRobot->setHome(
+			D2D1::Point2F(
+				m_pRobot->getArmStart(0).x + m_pRobot->getHome().x,
+				m_pRobot->getArmStart(0).y + m_pRobot->getHome().y
+			)
+		);
 	}
 }
 
@@ -385,13 +392,8 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				PAINTSTRUCT ps;
 				BeginPaint(hWnd, &ps);
 
-				/*
-				if (pSimulation->m_pRobot->getReach() > utils::calcLength2Points(pSimulation->m_pRobot->getArmStart(0), pSimulation->m_cursor)) {
-					pSimulation->m_pRobot->moveWristStraightToCursor(pSimulation->m_cursor, 1000.0f);
-				}
-				*/
-				pSimulation->m_pRobot->rotateToolAroundCursor(pSimulation->m_cursor, -50.0f);
-				
+				// run program.
+				pSimulation->m_pRobot->run();
 				pSimulation->OnRender();
 
 				EndPaint(hWnd, &ps);
@@ -405,6 +407,7 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				FLOAT x = GET_X_LPARAM(lParam);
 				FLOAT y = GET_Y_LPARAM(lParam);
 				pSimulation->m_cursor = { x,y };
+				pSimulation->m_pRobot->setTarget(pSimulation->m_cursor);
 				pSimulation->m_pRobot->setMissionStatus(true);
 			}
 			result = 0;
