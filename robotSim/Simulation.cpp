@@ -414,6 +414,7 @@ LRESULT CALLBACK Simulation::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
 				pSimulation->m_cursor = { x,y };
 				pSimulation->m_pRobot->setTarget(pSimulation->m_cursor);
 				pSimulation->m_pRobot->setMissionStatus(true);
+				pSimulation->m_pRobot->setAlignmentStatus(true);
 			}
 			result = 0;
 			wasHandled = true;

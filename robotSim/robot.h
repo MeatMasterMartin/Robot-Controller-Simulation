@@ -12,6 +12,7 @@ private:
 	Arm arms[MAX_ARMS];
 	bool onMission;
 	bool toHome;
+	bool isAligningTool;
 	D2D_POINT_2F target;
 	D2D_POINT_2F relHomePos;
 	D2D_POINT_2F homePos;
@@ -33,6 +34,10 @@ public:
 	void moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, bool toolFocus);
 	void moveToolStraightToTarget(D2D_POINT_2F target, float toolVelocity);
 	void rotateTool(float toolAngularVelocity);
+	void alignToolAroundTip(float angularVel);
+	void alignToolAroundTip(float angularVel, float targetAngle);
+	void alignToolAroundJoint(float angularVel);
+	void alignToolAroundJoint(float angularVel, float targetAngle);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
 	void updateAngle(int arm_id);
@@ -62,6 +67,7 @@ public:
 	void setArmEnd(int id, D2D_POINT_2F end);
 	void setArmAngularVelocity(int id, float angularVelocity);
 	void setMissionStatus(bool status);
+	void setAlignmentStatus(bool status);
 	void setTarget(D2D_POINT_2F target);
 	void setHome(D2D_POINT_2F homePos);
 };

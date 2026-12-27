@@ -1,10 +1,12 @@
 #include "robot.h"
 #include "robotSim.h"
+#include <numbers>
 
 Robot::Robot(int arms, float lengths[MAX_ARMS]) :
 	numberOfArms(arms),
 	onMission(false),
-	toHome(false)
+	toHome(false),
+	isAligningTool(false)
 {
 	assert(arms >= 1);
 	float angle = 0.0f;
@@ -40,9 +42,9 @@ Robot::Robot(Robot const& oldRobot) :
 	}
 }
 
-Robot::Robot() : numberOfArms(2), onMission(false), toHome(false), target({ 0,0 })
-{
-}
+//Robot::Robot() : numberOfArms(2), onMission(false), toHome(false), target({ 0,0 })
+//{
+//}
 
 Robot::~Robot()
 {
@@ -60,10 +62,17 @@ void Robot::run()
 	}
 
 	if (onMission) {
-		moveToolStraightToTarget(target, 5000.0f);
-	}
-	else {
-		rotateTool(10.0f);
+		float speed = utils::calcLength2Points(target, arms[numberOfArms - 1].end);
+		alignToolAroundJoint(speed);
+		if (!isAligningTool) {
+			float dAngle = arms[numberOfArms - 2].angularVelocity * DT;
+			// to counteract the rotation of the "wrist".
+			rotateArm(numberOfArms - 1, -dAngle);
+			moveWristStraightToTarget(target, 5000.0f, false);
+			if (utils::calcLength2Points(arms[numberOfArms - 2].end, target) < arms[numberOfArms - 1].length) {
+				onMission = false;
+			}
+		}
 	}
 }
 
@@ -82,6 +91,7 @@ void Robot::home()
 	// rotate tool to home position.
 	updateAngle(numberOfArms - 1);
 	float angleDiff = toolStartAngle - arms[numberOfArms - 1].angle;
+	// TODO: bug occurs when angle is around PI.
 	if (fabsf(angleDiff) > minAngleError) {
 
 		float dir = -copysignf(1.0f, angleDiff);
@@ -208,6 +218,56 @@ void Robot::rotateTool(float toolAngularVelocity)
 		wristVel,
 		wristVelAngle,
 		false);
+}
+
+void Robot::alignToolAroundTip(float angularVel)
+{
+	float angleToTarget = atan2f(
+		target.y - arms[numberOfArms - 1].end.y,
+		target.x - arms[numberOfArms - 1].end.x);
+	alignToolAroundTip(angularVel, angleToTarget);
+}
+
+void Robot::alignToolAroundTip(float angularVel, float targetAngle)
+{
+	float minAngleError = 0.1f;
+	updateAngle(numberOfArms - 1);
+	float angleDiff = targetAngle - arms[numberOfArms - 1].angle;
+	if (fabsf(angleDiff) > minAngleError) {
+		float dir;
+		// Direction choice workaround to find shortest way around +-PI.
+		(angleDiff > PI) ? dir = copysignf(1.0f, angleDiff) : dir = -copysignf(1.0f, angleDiff);
+		rotateTool(dir * angularVel);
+	}
+	else {
+		isAligningTool = false;
+	}
+}
+
+void Robot::alignToolAroundJoint(float angularVel)
+{
+	float angleToTarget = atan2f(
+		target.y - arms[numberOfArms - 1].end.y,
+		target.x - arms[numberOfArms - 1].end.x);
+	alignToolAroundJoint(angularVel, angleToTarget);
+}
+
+void Robot::alignToolAroundJoint(float angularVel, float targetAngle)
+{
+	float minAngleError = 0.1f;
+	updateAngle(numberOfArms - 1);
+	float angleDiff = targetAngle - arms[numberOfArms - 1].angle;
+	if (fabsf(angleDiff) > minAngleError && fabsf(angleDiff) - 2*PI < minAngleError) {
+		float dir;
+		// Direction choice workaround to find shortest way around +-PI.
+		// TODO: debug this part.
+		(angleDiff > PI) ? dir = -copysignf(1.0f, angleDiff) : dir = copysignf(1.0f, angleDiff);
+		arms[numberOfArms - 1].angularVelocity = angularVel;
+		rotateArm(numberOfArms - 1, dir * angularVel * DT);
+	}
+	else {
+		isAligningTool = false;
+	}
 }
 
 
@@ -388,6 +448,11 @@ void Robot::setArmAngularVelocity(int id, float angularVelocity) {
 
 void Robot::setMissionStatus(bool status) {
 	onMission = status;
+}
+
+void Robot::setAlignmentStatus(bool status)
+{
+	isAligningTool = status;
 }
 
 void Robot::setTarget(D2D_POINT_2F target)

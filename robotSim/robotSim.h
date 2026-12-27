@@ -2,7 +2,7 @@
 
 #define MAX_PIVOTS 5
 #define MAX_ARMS (MAX_PIVOTS - 1)
-#define PI 3.1415f
+#define PI std::numbers::pi_v<float>
 #define DT 0.01f
 #define G 9.82f
 
