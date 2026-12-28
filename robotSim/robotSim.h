@@ -1,5 +1,9 @@
 #pragma once
 
+// Sources:
+// PLC - https://en.wikipedia.org/wiki/Programmable_logic_controller
+// Servomotor https://en.wikipedia.org/wiki/Servomotor
+
 #define MAX_PIVOTS 5
 #define MAX_ARMS (MAX_PIVOTS - 1)
 #define PI std::numbers::pi_v<float>
@@ -11,6 +15,7 @@
 #pragma comment(lib, "d2d1.lib")
 #pragma comment(lib, "dwrite.lib")
 #include <functional>
+#include <cassert>
 // Windows Header Files:
 #include <windows.h>
 #include <windowsx.h>

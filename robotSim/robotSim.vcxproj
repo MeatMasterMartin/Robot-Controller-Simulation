@@ -127,6 +127,8 @@
   <ItemGroup>
     <ClInclude Include="Arm.h" />
     <ClInclude Include="framework.h" />
+    <ClInclude Include="Motor.h" />
+    <ClInclude Include="PLC.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="robot.h" />
     <ClInclude Include="robotSim.h" />
@@ -136,6 +138,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Arm.cpp" />
+    <ClCompile Include="Motor.cpp" />
+    <ClCompile Include="PLC.cpp" />
     <ClCompile Include="robot.cpp" />
     <ClCompile Include="robotSim.cpp" />
     <ClCompile Include="Simulation.cpp" />

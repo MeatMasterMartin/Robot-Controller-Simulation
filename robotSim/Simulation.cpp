@@ -298,12 +298,6 @@ HRESULT Simulation::OnRender() {
 	return hr;
 }
 
-// takes a step in the simulation.
-void Simulation::step()
-{
-
-}
-
 void Simulation::OnResize(UINT width, UINT height)
 {
 	if (m_pRT)

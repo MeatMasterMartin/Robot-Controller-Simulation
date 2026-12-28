@@ -14,7 +14,6 @@ private:
 	bool toHome;
 	bool isAligningTool;
 	D2D_POINT_2F target;
-	D2D_POINT_2F relHomePos;
 	D2D_POINT_2F homePos;
 	float toolStartAngle;
 
@@ -25,7 +24,6 @@ public:
 	// METHODS
 	Robot(int arms, float lengths[MAX_ARMS]);
 	Robot(Robot const& oldRobot);
-	Robot();
 	~Robot();
 	void run();
 	void home();
@@ -36,12 +34,7 @@ public:
 	void rotateTool(float toolAngularVelocity);
 	void alignTool(float angularVel, bool toolCentric);
 	void alignTool(float angularVel, float targetAngle, bool toolCentric);
-	void alignToolMethod(float angularVel, std::function<void(float angle)> rotateFunc);
-	void alignToolMethod(float angularVel, float targetAngle, std::function<void(float angle)> rotateFunc);
-	void alignToolAroundTip(float angularVel);
-	void alignToolAroundTip(float angularVel, float targetAngle);
-	void alignToolAroundJoint(float angularVel);
-	void alignToolAroundJoint(float angularVel, float targetAngle);
+	void executeToolAlign(float angularVel, float targetAngle, std::function<void(float angle)> rotateFunc);
 	void rotateArm(int id, float angle);
 	void recursiveFollowing(D2D_POINT_2F cursor);
 	void updateAngle(int arm_id);

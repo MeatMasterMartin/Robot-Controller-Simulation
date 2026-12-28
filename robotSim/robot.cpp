@@ -24,18 +24,20 @@ Robot::Robot(int arms, float lengths[MAX_ARMS]) :
 	toolStartAngle = this->arms[numberOfArms - 1].angle;
 
 	validateRobot();
-	this->relHomePos = D2D1::Point2F(
+	this->homePos = D2D1::Point2F(
 		this->arms[numberOfArms - 1].end.x - this->arms[0].start.x,
 		this->arms[numberOfArms - 1].end.y - this->arms[0].start.y);
-	this->target = this->relHomePos;
-	this->homePos = this->relHomePos;
+	this->target = this->homePos;
 }
 
 Robot::Robot(Robot const& oldRobot) :
-	onMission(oldRobot.onMission),
 	numberOfArms(oldRobot.numberOfArms),
+	onMission(oldRobot.onMission),
 	toHome(oldRobot.toHome),
-	target(oldRobot.target)
+	isAligningTool(oldRobot.isAligningTool),
+	target(oldRobot.target),
+	homePos(oldRobot.homePos),
+	toolStartAngle(oldRobot.toolStartAngle)
 {
 	for (int a = 0; a < numberOfArms; a++) {
 		arms[a] = oldRobot.arms[a];
@@ -59,7 +61,7 @@ void Robot::run()
 
 	if (onMission) {
 		float speed = utils::calcLength2Points(target, arms[numberOfArms - 1].end);
-		alignTool(speed, true);
+		alignTool(300.0f, false);
 		if (!isAligningTool) {
 			float dAngle = arms[numberOfArms - 2].angularVelocity * DT;
 			// to counteract the rotation of the "wrist".
@@ -218,9 +220,11 @@ void Robot::rotateTool(float toolAngularVelocity)
 
 void Robot::alignTool(float angularVel, bool toolCentric)
 {
+	D2D_POINT_2F focus;
+	toolCentric ? focus = arms[numberOfArms - 1].end : focus = arms[numberOfArms - 1].start;
 	float angleToTarget = atan2f(
-		target.y - arms[numberOfArms - 1].end.y,
-		target.x - arms[numberOfArms - 1].end.x);
+		target.y - focus.y,
+		target.x - focus.x);
 	alignTool(angularVel, angleToTarget, toolCentric);
 }
 
@@ -229,31 +233,27 @@ void Robot::alignTool(float angularVel, float targetAngle, bool toolCentric)
 	std::function<void(float angle)> rotate;
 	if (toolCentric) {
 		rotate = [this](float angle) { this->rotateTool(angle); };
-		angularVel /= -DT; // because of multiplying with DT later.
+		angularVel /= -DT; // because of multiplying with DT later. TODO: fix this.
 	}
 	else {
 		rotate = [this](float angle) { this->rotateArm(numberOfArms - 1, angle); };
 	}
-	alignToolMethod(angularVel, targetAngle, rotate);
+	executeToolAlign(angularVel, targetAngle, rotate);
 }
 
-void Robot::alignToolMethod(float angularVel, std::function<void(float angle)> rotateFunc)
+void Robot::executeToolAlign(float angularVel, float targetAngle, std::function<void(float angle)> rotateFunc)
 {
-	float angleToTarget = atan2f(
-		target.y - arms[numberOfArms - 1].end.y,
-		target.x - arms[numberOfArms - 1].end.x);
-	alignToolMethod(angularVel, angleToTarget, rotateFunc);
-}
-
-void Robot::alignToolMethod(float angularVel, float targetAngle, std::function<void(float angle)> rotateFunc)
-{
-	float minAngleError = 0.1f;
+	float minAngleError = 0.01f;
 	updateAngle(numberOfArms - 1);
-	float angleDiff = targetAngle - arms[numberOfArms - 1].angle;
+
+	float angleDiff = utils::findNearestAngleDiff(arms[numberOfArms - 1].angle, targetAngle);
+	
+	// algorithm to make sure the speed slows down until it aligns.
+	if (fabsf(angleDiff) < 0.1f) {
+		angularVel *= 0.1;
+	}
 	if (fabsf(angleDiff) > minAngleError) {
-		float dir;
-		// Direction choice workaround to find shortest way around +-PI.
-		(angleDiff > PI) ? dir = -copysignf(1.0f, angleDiff) : dir = copysignf(1.0f, angleDiff);
+		float dir = copysignf(1.0f, angleDiff);
 		rotateFunc(dir * angularVel * DT);
 	}
 	else {
@@ -405,7 +405,7 @@ float Robot::getArmAngularVelocity(int id) {
 
 D2D_POINT_2F Robot::getHome()
 {
-	return relHomePos;
+	return homePos;
 }
 
 bool Robot::isToHome()
@@ -452,5 +452,5 @@ void Robot::setTarget(D2D_POINT_2F target)
 
 void Robot::setHome(D2D_POINT_2F homePos)
 {
-	this->relHomePos = homePos;
+	this->homePos = homePos;
 }
