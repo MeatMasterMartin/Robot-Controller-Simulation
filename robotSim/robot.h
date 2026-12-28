@@ -34,6 +34,10 @@ public:
 	void moveWristStraightToTarget(D2D_POINT_2F target, float wristVelocity, bool toolFocus);
 	void moveToolStraightToTarget(D2D_POINT_2F target, float toolVelocity);
 	void rotateTool(float toolAngularVelocity);
+	void alignTool(float angularVel, bool toolCentric);
+	void alignTool(float angularVel, float targetAngle, bool toolCentric);
+	void alignToolMethod(float angularVel, std::function<void(float angle)> rotateFunc);
+	void alignToolMethod(float angularVel, float targetAngle, std::function<void(float angle)> rotateFunc);
 	void alignToolAroundTip(float angularVel);
 	void alignToolAroundTip(float angularVel, float targetAngle);
 	void alignToolAroundJoint(float angularVel);

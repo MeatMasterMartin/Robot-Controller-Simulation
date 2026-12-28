@@ -42,10 +42,6 @@ Robot::Robot(Robot const& oldRobot) :
 	}
 }
 
-//Robot::Robot() : numberOfArms(2), onMission(false), toHome(false), target({ 0,0 })
-//{
-//}
-
 Robot::~Robot()
 {
 }
@@ -63,13 +59,13 @@ void Robot::run()
 
 	if (onMission) {
 		float speed = utils::calcLength2Points(target, arms[numberOfArms - 1].end);
-		alignToolAroundJoint(speed);
+		alignTool(speed, true);
 		if (!isAligningTool) {
 			float dAngle = arms[numberOfArms - 2].angularVelocity * DT;
 			// to counteract the rotation of the "wrist".
 			rotateArm(numberOfArms - 1, -dAngle);
 			moveWristStraightToTarget(target, 5000.0f, false);
-			if (utils::calcLength2Points(arms[numberOfArms - 2].end, target) < arms[numberOfArms - 1].length) {
+			if (utils::calcLength2Points(arms[numberOfArms - 2].end, target) <= arms[numberOfArms - 1].length) {
 				onMission = false;
 			}
 		}
@@ -220,15 +216,36 @@ void Robot::rotateTool(float toolAngularVelocity)
 		false);
 }
 
-void Robot::alignToolAroundTip(float angularVel)
+void Robot::alignTool(float angularVel, bool toolCentric)
 {
 	float angleToTarget = atan2f(
 		target.y - arms[numberOfArms - 1].end.y,
 		target.x - arms[numberOfArms - 1].end.x);
-	alignToolAroundTip(angularVel, angleToTarget);
+	alignTool(angularVel, angleToTarget, toolCentric);
 }
 
-void Robot::alignToolAroundTip(float angularVel, float targetAngle)
+void Robot::alignTool(float angularVel, float targetAngle, bool toolCentric)
+{
+	std::function<void(float angle)> rotate;
+	if (toolCentric) {
+		rotate = [this](float angle) { this->rotateTool(angle); };
+		angularVel /= -DT; // because of multiplying with DT later.
+	}
+	else {
+		rotate = [this](float angle) { this->rotateArm(numberOfArms - 1, angle); };
+	}
+	alignToolMethod(angularVel, targetAngle, rotate);
+}
+
+void Robot::alignToolMethod(float angularVel, std::function<void(float angle)> rotateFunc)
+{
+	float angleToTarget = atan2f(
+		target.y - arms[numberOfArms - 1].end.y,
+		target.x - arms[numberOfArms - 1].end.x);
+	alignToolMethod(angularVel, angleToTarget, rotateFunc);
+}
+
+void Robot::alignToolMethod(float angularVel, float targetAngle, std::function<void(float angle)> rotateFunc)
 {
 	float minAngleError = 0.1f;
 	updateAngle(numberOfArms - 1);
@@ -236,40 +253,13 @@ void Robot::alignToolAroundTip(float angularVel, float targetAngle)
 	if (fabsf(angleDiff) > minAngleError) {
 		float dir;
 		// Direction choice workaround to find shortest way around +-PI.
-		(angleDiff > PI) ? dir = copysignf(1.0f, angleDiff) : dir = -copysignf(1.0f, angleDiff);
-		rotateTool(dir * angularVel);
-	}
-	else {
-		isAligningTool = false;
-	}
-}
-
-void Robot::alignToolAroundJoint(float angularVel)
-{
-	float angleToTarget = atan2f(
-		target.y - arms[numberOfArms - 1].end.y,
-		target.x - arms[numberOfArms - 1].end.x);
-	alignToolAroundJoint(angularVel, angleToTarget);
-}
-
-void Robot::alignToolAroundJoint(float angularVel, float targetAngle)
-{
-	float minAngleError = 0.1f;
-	updateAngle(numberOfArms - 1);
-	float angleDiff = targetAngle - arms[numberOfArms - 1].angle;
-	if (fabsf(angleDiff) > minAngleError && fabsf(angleDiff) - 2*PI < minAngleError) {
-		float dir;
-		// Direction choice workaround to find shortest way around +-PI.
-		// TODO: debug this part.
 		(angleDiff > PI) ? dir = -copysignf(1.0f, angleDiff) : dir = copysignf(1.0f, angleDiff);
-		arms[numberOfArms - 1].angularVelocity = angularVel;
-		rotateArm(numberOfArms - 1, dir * angularVel * DT);
+		rotateFunc(dir * angularVel * DT);
 	}
 	else {
 		isAligningTool = false;
 	}
 }
-
 
 
 // OBSOLETE. Calculates a set of positions for the arms where the tool sits on a specified coordinate.
