@@ -43,8 +43,8 @@ float utils::findNearestAngleDiff(float angle, float targetAngle)
 	}
 
 	if ((quad == 2 && targetQuad == 4) || (quad == 1 && targetQuad == 3)) {
-		if (fabsf(targetAngle - angle + 2 * PI) < fabsf(targetAngle - angle)) {
-			return targetAngle - angle + 2 * PI;
+		if (fabsf(targetAngle - (angle + 2 * PI)) < fabsf(targetAngle - angle)) {
+			return targetAngle - (angle + 2 * PI);
 		}
 		else {
 			return targetAngle - angle;

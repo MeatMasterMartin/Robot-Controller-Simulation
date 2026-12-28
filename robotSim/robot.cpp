@@ -88,7 +88,7 @@ void Robot::home()
 
 	// rotate tool to home position.
 	updateAngle(numberOfArms - 1);
-	float angleDiff = toolStartAngle - arms[numberOfArms - 1].angle;
+	float angleDiff = utils::findNearestAngleDiff(arms[numberOfArms - 1].angle, toolStartAngle);
 	// TODO: bug occurs when angle is around PI.
 	if (fabsf(angleDiff) > minAngleError) {
 
